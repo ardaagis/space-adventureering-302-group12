@@ -16,6 +16,9 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
 - Main menu: **New Game**, **Build Mode** (placeholder), **Exit**
 - New Game (`GameController.selectMapSource(RANDOM)`): arrow keys move the hero
   (walls and enemies block it, Energy decreases); `1` equips the weapon, `2` the armor (SHIELD increases).
+- TAKE (`performAction(objectID, TAKE)`, CO5): move next to the Pulse Rifle near the top of
+  the map or the Charge Cell on the left and click the item. A pickup uses one inventory
+  slot per ground tile the item occupies. The Take command is disabled when there are too few free slots.
 
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |
@@ -26,7 +29,7 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
 | Domain | `sa302.domain.generation` | LevelGenerator |
 
 ## Design alternatives in the code (Design 1, Section 5)
-- 5.1 Actions: `Action` and `Effect` interfaces in `sa302.domain.model` (TAKE, OPEN, SEARCH and BREAK implement them).
+- 5.1 Actions: `Action` and `Effect` interfaces in `sa302.domain.model`. The TAKE interaction uses `TakeAction`.
 - 5.2 `Character` is the abstract superclass of `Hero` and `Enemy`; a `Tile` holds one `Character` occupant.
 - 5.3 `Item` has a `kind` attribute (`ItemKind`) instead of one subclass per kind.
 - 5.4 Observer: `PlayScreen` implements `GameListener`, so the controller never depends on a screen class.

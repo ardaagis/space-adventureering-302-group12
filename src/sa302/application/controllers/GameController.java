@@ -27,5 +27,13 @@ public class GameController {
     /** System operation equip(itemID), contract CO10. */
     public void equip(int itemID) { session.equip(itemID); }
 
+    public PlaySession.TakeSelection selectObject(int row, int column) {
+        return session == null ? null : session.selectObject(row, column);
+    }
+
+    public Result performAction(int objectID, ActionName action) {
+        return session == null ? Result.ACTION_UNAVAILABLE : session.performAction(objectID, action);
+    }
+
     public PlaySession getSession() { return session; }
 }

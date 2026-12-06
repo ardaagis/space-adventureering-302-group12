@@ -1,13 +1,17 @@
 package sa302.domain.model;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 public class Level {
     private String name;
     private final Tile[][] tiles;
     private final List<Enemy> enemies = new ArrayList<>();
+    private final Map<Integer, GroundItem> groundItems = new LinkedHashMap<>();
     private final Random random = new Random();
 
     /** Each string is one row: '#' = wall, '.' = floor. */
@@ -37,6 +41,58 @@ public class Level {
     }
 
     public void addEnemy(Enemy e, Tile t) { enemies.add(e); t.setOccupant(e); }
+
+    public void placeGroundItem(Item item, Tile... occupiedTiles) {
+        List<Tile> footprint = List.of(occupiedTiles);
+        if (footprint.isEmpty() || Set.copyOf(footprint).size() != footprint.size()
+                || groundItems.containsKey(item.getItemID())) {
+            throw new IllegalArgumentException("Ground items need a unique ID and distinct tiles");
+        }
+        for (Tile tile : footprint) {
+            int row = tile.getRow(), column = tile.getColumn();
+            if (row < 0 || column < 0 || row >= getRows() || column >= getColumns()
+                    || tile != getTile(row, column) || tile.isWall() || getGroundItemAt(tile) != null) {
+                throw new IllegalArgumentException("The ground item does not fit on this tile");
+            }
+        }
+        groundItems.put(item.getItemID(), new GroundItem(item, footprint));
+    }
+
+    public List<GroundItem> getGroundItems() {
+        return List.copyOf(groundItems.values());
+    }
+
+    Item getGroundItemAt(Tile tile) {
+        for (GroundItem placement : groundItems.values()) {
+            if (placement.tiles().contains(tile)) {
+                return placement.item();
+            }
+        }
+        return null;
+    }
+
+    Item findGroundItemInReach(int itemID, Tile heroTile) {
+        GroundItem placement = groundItems.get(itemID);
+        if (placement != null && placement.tiles().stream().anyMatch(tile -> tile.isWithinOneTileOf(heroTile))) {
+            return placement.item();
+        }
+        return null;
+    }
+
+    int countOccupiedTiles(Item item) {
+        GroundItem placement = groundItems.get(item.getItemID());
+        return placement != null && placement.item() == item ? placement.tiles().size() : 0;
+    }
+
+    void removeGroundItem(Item item) {
+        groundItems.remove(item.getItemID());
+    }
+
+    public record GroundItem(Item item, List<Tile> tiles) {
+        public GroundItem {
+            tiles = List.copyOf(tiles);
+        }
+    }
 
     public Tile getTile(int row, int column) { return tiles[row][column]; }
     public int getRows() { return tiles.length; }

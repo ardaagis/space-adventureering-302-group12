@@ -1,5 +1,8 @@
 package sa302.domain.model;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 public class Item {
     private final int itemID;
     private final String name;
@@ -7,6 +10,7 @@ public class Item {
     private final int atk;
     private final int charge;
     private final int shieldBonus;
+    private final Map<ActionName, Action> actions = new EnumMap<>(ActionName.class);
     private boolean isTarget;
 
     public Item(int itemID, String name, ItemKind kind, int atk, int charge, int shieldBonus) {
@@ -22,4 +26,12 @@ public class Item {
     public int getShieldBonus() { return shieldBonus; }
     public boolean isTarget() { return isTarget; }
     public void setTarget(boolean target) { isTarget = target; }
+
+    public void offerAction(ActionName name, Action action) {
+        actions.put(name, action);
+    }
+
+    Action getAction(ActionName name) {
+        return actions.get(name);
+    }
 }

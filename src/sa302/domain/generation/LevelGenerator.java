@@ -17,6 +17,14 @@ public class LevelGenerator {
             "############"
         });
         lv.addEnemy(new Enemy("ALIEN", 25, 4, 1, 50), lv.getTile(5, 7));
+        TakeAction take = new TakeAction(lv);
+        Item rifle = new Item(3, "Pulse Rifle", ItemKind.WEAPON, 6, 10, 0);
+        rifle.offerAction(ActionName.TAKE, take);
+        lv.placeGroundItem(rifle, lv.getTile(1, 4), lv.getTile(1, 5));
+
+        Item cell = new Item(4, "Charge Cell", ItemKind.POWER_CELL, 0, 10, 0);
+        cell.offerAction(ActionName.TAKE, take);
+        lv.placeGroundItem(cell, lv.getTile(3, 2));
         return lv;
     }
 
