@@ -1,7 +1,9 @@
 package sa302.domain.model;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class Inventory {
     private final int capacity = 16;
@@ -17,20 +19,57 @@ public class Inventory {
         return null;
     }
 
-    public boolean hasFreeSlot() {
-        for (InventorySlot s : slots) if (s.isEmpty()) return true;
-        return false;
+    public boolean hasFreeSlot() { return !findFreeSlots(1).isEmpty(); }
+
+    List<InventorySlot> findFreeSlots(int needed) {
+        List<InventorySlot> freeSlots = new ArrayList<>(needed);
+        for (InventorySlot slot : slots) {
+            if (freeSlots.size() == needed) {
+                break;
+            }
+            if (slot.isEmpty()) {
+                freeSlots.add(slot);
+            }
+        }
+        return freeSlots;
+    }
+
+    void storeItem(Item item, List<InventorySlot> freeSlots) {
+        for (InventorySlot slot : freeSlots) {
+            slot.setItem(item);
+        }
     }
 
     public boolean add(Item item) {
-        for (InventorySlot s : slots)
-            if (s.isEmpty()) { s.setItem(item); return true; }
-        return false;
+        List<InventorySlot> freeSlots = findFreeSlots(1);
+        if (freeSlots.isEmpty()) {
+            return false;
+        }
+        storeItem(item, freeSlots);
+        return true;
     }
 
     public List<Item> getItems() {
-        List<Item> items = new ArrayList<>();
+        Set<Item> items = new LinkedHashSet<>();
         for (InventorySlot s : slots) if (!s.isEmpty()) items.add(s.getItem());
-        return items;
+        return new ArrayList<>(items);
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public int getUsedSlotCount() {
+        int occupied = 0;
+        for (InventorySlot slot : slots) {
+            if (!slot.isEmpty()) {
+                occupied++;
+            }
+        }
+        return occupied;
+    }
+
+    public Item getItemAtSlot(int index) {
+        return slots.get(index).getItem();
     }
 }

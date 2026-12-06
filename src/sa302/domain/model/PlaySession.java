@@ -28,6 +28,34 @@ public class PlaySession {
         hero.equip(itemID);
     }
 
+    public TakeSelection selectObject(int row, int column) {
+        if (isPaused || row < 0 || column < 0 || row >= level.getRows() || column >= level.getColumns()) {
+            return null;
+        }
+        Tile tile = level.getTile(row, column);
+        if (!tile.isWithinOneTileOf(hero.getTile())) {
+            return null;
+        }
+        Item item = level.getGroundItemAt(tile);
+        if (item == null || item.getAction(ActionName.TAKE) == null) {
+            return null;
+        }
+        int needed = level.countOccupiedTiles(item);
+        return new TakeSelection(item, needed, hero.getInventory().findFreeSlots(needed).size() == needed);
+    }
+
+    /** Executes an action offered by an item in the hero's interaction area. */
+    public Result performAction(int objectID, ActionName name) {
+        if (isPaused) {
+            return Result.ACTION_UNAVAILABLE;
+        }
+        Item item = level.findGroundItemInReach(objectID, hero.getTile());
+        Action action = item == null ? null : item.getAction(name);
+        return action == null ? Result.ACTION_UNAVAILABLE : action.execute(item, hero);
+    }
+
+    public record TakeSelection(Item item, int requiredSlots, boolean enabled) {}
+
     public void pause() { isPaused = true; }
 
     public Hero getHero() { return hero; }

@@ -12,6 +12,11 @@ public class Tile {
 
     public boolean isFree() { return !wall && occupant == null; }
 
+    public boolean isWithinOneTileOf(Tile center) {
+        return center != null && Math.abs(row - center.row) <= 1
+                && Math.abs(column - center.column) <= 1;
+    }
+
     public void setOccupant(Character c) { occupant = c; }
     public void removeOccupant() { occupant = null; }
 
