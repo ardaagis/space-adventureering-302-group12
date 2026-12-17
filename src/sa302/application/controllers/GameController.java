@@ -2,10 +2,13 @@ package sa302.application.controllers;
 
 import sa302.domain.generation.LevelGenerator;
 import sa302.domain.model.*;
+import sa302.foundation.timing.GameClock;
+import sa302.foundation.timing.TickListener;
 
 /** Application layer: receives the Game mode system operations from the UI. */
-public class GameController {
+public class GameController implements TickListener {
     private PlaySession session;
+    private GameClock clock;
     private final LevelGenerator generator = new LevelGenerator();
     private GameListener listener;
 
@@ -13,12 +16,46 @@ public class GameController {
 
     /** System operation selectMapSource(source), contract CO1 (RANDOM case). */
     public void selectMapSource(MapSource source) {
+        if (clock != null) {
+            clock.stop();
+        }
         Level lv = generator.generateLevel();
         Hero h = new Hero(100, 10, 2, 100);
         h.getInventory().add(new Item(1, "Rusty Knife", ItemKind.WEAPON, 3, 0, 0));
         h.getInventory().add(new Item(2, "Space Armor", ItemKind.ARMOR, 0, 0, 3));
         session = new PlaySession(lv, h);
         lv.placeOnFreeTile(h);
+        clock = new GameClock(this);
+        clock.start();
+    }
+
+    /** Called by the GameClock on every tick (Observer, Design 1 Figure A). */
+    @Override
+    public void onTick(int playTime) { manageEnemies(playTime); }
+
+    /** System operation manageEnemies(playTime), contract CO12. */
+    public void manageEnemies(int playTime) {
+        if (session != null) {
+            session.manageEnemies(playTime);
+        }
+    }
+
+    /** Pauses the game and stops the clock so that play time does not advance. */
+    public void pause() {
+        if (session == null) {
+            return;
+        }
+        session.pause();
+        clock.stop();
+    }
+
+    /** Resumes a paused game; the clock continues from the play time it had reached. */
+    public void resume() {
+        if (session == null) {
+            return;
+        }
+        session.resume();
+        clock.start();
     }
 
     /** System operation move(direction), contract CO3. */
