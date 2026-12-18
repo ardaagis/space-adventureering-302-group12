@@ -5,12 +5,15 @@ import sa302.domain.model.*;
 import sa302.foundation.timing.GameClock;
 import sa302.foundation.timing.TickListener;
 
+import java.util.Random;
+
 /** Application layer: receives the Game mode system operations from the UI. */
 public class GameController implements TickListener {
     private PlaySession session;
     private GameClock clock;
     private final LevelGenerator generator = new LevelGenerator();
     private GameListener listener;
+    private final Random random = new Random();
 
     public void setListener(GameListener listener) { this.listener = listener; }
 
@@ -20,11 +23,13 @@ public class GameController implements TickListener {
             clock.stop();
         }
         Level lv = generator.generateLevel();
-        Hero h = new Hero(100, 10, 2, 100);
+        // Initial stats from Start new game (CO1): HP = 100 + random(0, 30), STR = random(8, 15), SHIELD = 2.
+        Hero h = new Hero(100 + random.nextInt(31), 8 + random.nextInt(8), 2, 100);
         h.getInventory().add(new Item(1, "Rusty Knife", ItemKind.WEAPON, 3, 0, 0));
         h.getInventory().add(new Item(2, "Space Armor", ItemKind.ARMOR, 0, 0, 3));
         session = new PlaySession(lv, h);
         lv.placeOnFreeTile(h);
+        lv.hideTarget(generator.createTargetItem());
         clock = new GameClock(this);
         clock.start();
     }
