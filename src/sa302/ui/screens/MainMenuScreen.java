@@ -5,6 +5,8 @@ import sa302.application.controllers.MapSource;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 public class MainMenuScreen extends JFrame {
 
@@ -41,6 +43,13 @@ public class MainMenuScreen extends JFrame {
         PlayScreen screen = new PlayScreen(controller);
         JFrame game = new JFrame("Space Adventureering 302 - Game");
         game.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        game.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent event) {
+                controller.setListener(null);
+                controller.pause();
+            }
+        });
         game.setContentPane(screen);
         game.pack();
         game.setLocationRelativeTo(null);

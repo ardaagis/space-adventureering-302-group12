@@ -26,6 +26,7 @@ public class PlaySession {
 
     /** System operation equip(itemID), contract CO10. */
     public void equip(int itemID) {
+        if (isPaused) return;
         hero.equip(itemID);
     }
 

@@ -5,11 +5,11 @@ import sa302.application.controllers.GameListener;
 import sa302.application.controllers.GameViewState;
 import sa302.application.controllers.GameViewState.ItemView;
 import sa302.domain.model.ActionName;
+import sa302.domain.model.Container;
 import sa302.domain.model.Direction;
 import sa302.domain.model.ItemKind;
 import sa302.domain.model.PlaySession;
 import sa302.domain.model.Result;
-import sa302.domain.model.Container;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -32,6 +32,13 @@ public class PlayScreen extends JPanel implements GameListener {
     private final GameController controller;
     private GameViewState state;
     private final JLabel message = new JLabel(" ");
+    private final JPanel status = new JPanel();
+    private final JLabel health = statLabel(new Color(255, 152, 151));
+    private final JLabel energy = statLabel(new Color(243, 208, 118));
+    private final JLabel shield = statLabel(new Color(144, 204, 255));
+    private final JLabel strength = statLabel(Color.WHITE);
+    private final JLabel elapsed = new JLabel("00:00");
+    private final JButton pause = new JButton("Pause");
 
     private final Image floor = sprite("walls.png", 5, 4);
     private final Image wall = sprite("walls.png", 1, 8);
@@ -46,9 +53,38 @@ public class PlayScreen extends JPanel implements GameListener {
         message.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         message.setForeground(new Color(180, 180, 200));
         add(message, BorderLayout.SOUTH);
-        controller.setListener(this);
+        status.setLayout(new BoxLayout(status, BoxLayout.X_AXIS));
+        status.setBorder(BorderFactory.createEmptyBorder(9, 16, 9, 12));
+        status.setBackground(new Color(31, 33, 46));
+        for (JLabel stat : new JLabel[] {health, energy, shield, strength}) {
+            status.add(stat);
+            status.add(Box.createHorizontalStrut(24));
+        }
+        status.add(Box.createHorizontalGlue());
+        elapsed.setForeground(Color.WHITE);
+        elapsed.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
+        pause.setFocusable(false);
+        pause.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        pause.setForeground(new Color(167, 234, 212));
+        pause.setContentAreaFilled(false);
+        pause.setBorder(BorderFactory.createLineBorder(new Color(75, 140, 130)));
+        pause.setPreferredSize(new Dimension(92, 30));
+        pause.setMaximumSize(pause.getPreferredSize());
+        pause.addActionListener(event -> {
+            if (state.paused()) {
+                controller.resume();
+            } else {
+                controller.pause();
+            }
+            requestFocusInWindow();
+        });
+        status.add(elapsed);
+        status.add(Box.createHorizontalStrut(16));
+        status.add(pause);
+        add(status, BorderLayout.NORTH);
         setBackground(new Color(25, 25, 35));
         setFocusable(true);
+        controller.setListener(this);
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -73,8 +109,17 @@ public class PlayScreen extends JPanel implements GameListener {
         });
     }
 
+    private static JLabel statLabel(Color color) {
+        JLabel label = new JLabel();
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        label.setForeground(color);
+        return label;
+    }
+
     private void showItemActions(MouseEvent event) {
-        PlaySession.TakeSelection selection = controller.selectObject(event.getY() / CELL, event.getX() / CELL);
+        int boardY = event.getY() - status.getHeight();
+        if (boardY < 0) return;
+        PlaySession.TakeSelection selection = controller.selectObject(boardY / CELL, event.getX() / CELL);
         if (selection == null) {
             return;
         }
@@ -111,8 +156,19 @@ public class PlayScreen extends JPanel implements GameListener {
             SwingUtilities.invokeLater(() -> onGameStateChanged(next));
             return;
         }
+        GameViewState.HeroStats hero = next.hero();
+        health.setText("HP  " + hero.hp());
+        energy.setText("Energy  " + hero.energy());
+        shield.setText("SHIELD  " + hero.shield());
+        strength.setText("STR  " + hero.str());
+        int seconds = next.elapsedSeconds();
+        elapsed.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
+        pause.setText(next.paused() ? "Resume" : "Pause");
+        status.invalidate();
         if (state == null || state.rows() != next.rows() || state.columns() != next.columns()) {
-            setPreferredSize(new Dimension(next.columns() * CELL + 232, Math.max(next.rows() * CELL, 390) + 32));
+            int height = Math.max(next.rows() * CELL, 384)
+                    + status.getPreferredSize().height + message.getPreferredSize().height;
+            setPreferredSize(new Dimension(next.columns() * CELL + 232, height));
             revalidate();
         }
         state = next;
@@ -209,6 +265,14 @@ public class PlayScreen extends JPanel implements GameListener {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         if (state == null) return;
+        Graphics2D board = (Graphics2D) g.create();
+        board.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        board.translate(0, status.getHeight());
+        drawBoard(board);
+        board.dispose();
+    }
+
+    private void drawBoard(Graphics2D g) {
         GameViewState.HeroStats h = state.hero();
         for (GameViewState.Cell cell : state.cells()) {
             int x = cell.column() * CELL;
@@ -227,21 +291,26 @@ public class PlayScreen extends JPanel implements GameListener {
             }
         }
         draw(g, heroImg, new Color(40, 110, 230), h.column() * CELL, h.row() * CELL, true);
+        if (state.paused()) {
+            int width = state.columns() * CELL;
+            int height = state.rows() * CELL;
+            g.setColor(new Color(8, 10, 20, 175));
+            g.fillRect(0, 0, width, height);
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 26));
+            g.setColor(Color.WHITE);
+            g.drawString("Paused", (width - g.getFontMetrics().stringWidth("Paused")) / 2, height / 2 + 9);
+        }
         int x = state.columns() * CELL + 16;
         g.setColor(Color.WHITE);
         g.setFont(new Font("SansSerif", Font.BOLD, 15));
-        g.drawString("Hero", x, 30);
-        g.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        g.drawString("HP: " + h.hp(), x, 55);
-        g.drawString("STR: " + h.str(), x, 75);
-        g.drawString("SHIELD: " + h.shield(), x, 95);
-        g.drawString("Energy: " + h.energy(), x, 115);
-        g.drawString("Weapon: " + h.weapon(), x, 145);
-        g.drawString("Armor: " + h.armor(), x, 165);
-        drawInventory(g, x, 193);
+        g.drawString("Equipment", x, 27);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        g.drawString("Weapon: " + h.weapon(), x, 51);
+        g.drawString("Armor: " + h.armor(), x, 72);
+        drawInventory(g, x, 104);
         g.setColor(new Color(180, 180, 200));
-        g.drawString("Arrow keys to move", x, 342);
-        g.drawString("1 / 2 to equip gear", x, 362);
-        g.drawString("Click a nearby item to take it", x, 382);
+        g.drawString("Arrow keys to move", x, 318);
+        g.drawString("1 / 2 to equip gear", x, 340);
+        g.drawString("Click a nearby item to take it", x, 362);
     }
 }
