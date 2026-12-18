@@ -12,7 +12,24 @@ public class GameController implements TickListener {
     private final LevelGenerator generator = new LevelGenerator();
     private GameListener listener;
 
-    public void setListener(GameListener listener) { this.listener = listener; }
+    private GameViewState lastPublished;
+
+    public void setListener(GameListener listener) {
+        this.listener = listener;
+        lastPublished = null;
+        publishState();
+    }
+
+    // The clock ticks more often than the visible seconds change. Also compare the board
+    // so a spawn or movement within the same second is visible immediately.
+    private void publishState() {
+        if (listener == null || session == null) return;
+        GameViewState state = GameViewState.from(session);
+        if (!state.equals(lastPublished)) {
+            lastPublished = state;
+            listener.onGameStateChanged(state);
+        }
+    }
 
     /** System operation selectMapSource(source), contract CO1 (RANDOM case). */
     public void selectMapSource(MapSource source) {
@@ -27,6 +44,7 @@ public class GameController implements TickListener {
         lv.placeOnFreeTile(h);
         clock = new GameClock(this);
         clock.start();
+        publishState();
     }
 
     /** Called by the GameClock on every tick (Observer, Design 1 Figure A). */
@@ -37,6 +55,7 @@ public class GameController implements TickListener {
     public void manageEnemies(int playTime) {
         if (session != null) {
             session.manageEnemies(playTime);
+            publishState();
         }
     }
 
@@ -47,6 +66,7 @@ public class GameController implements TickListener {
         }
         session.pause();
         clock.stop();
+        publishState();
     }
 
     /** Resumes a paused game; the clock continues from the play time it had reached. */
@@ -56,20 +76,39 @@ public class GameController implements TickListener {
         }
         session.resume();
         clock.start();
+        publishState();
     }
 
     /** System operation move(direction), contract CO3. */
-    public void move(Direction direction) { session.move(direction); }
+    public void move(Direction direction) {
+        session.move(direction);
+        publishState();
+    }
 
     /** System operation equip(itemID), contract CO10. */
-    public void equip(int itemID) { session.equip(itemID); }
+    public void equip(int itemID) {
+        session.equip(itemID);
+        publishState();
+    }
+
+    public void equipFirst(ItemKind kind) {
+        for (Item item : session.getHero().getInventory().getItems()) {
+            if (item.getKind() == kind) {
+                equip(item.getItemID());
+                return;
+            }
+        }
+    }
 
     public PlaySession.TakeSelection selectObject(int row, int column) {
         return session == null ? null : session.selectObject(row, column);
     }
 
     public Result performAction(int objectID, ActionName action) {
-        return session == null ? Result.ACTION_UNAVAILABLE : session.performAction(objectID, action);
+        if (session == null) return Result.ACTION_UNAVAILABLE;
+        Result result = session.performAction(objectID, action);
+        if (result == Result.SUCCESS) publishState();
+        return result;
     }
 
     public PlaySession getSession() { return session; }
