@@ -1,5 +1,12 @@
 package sa302.domain.model;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
 public class Enemy extends Character implements AlienBehavior {
     private static final int DETECTION_RANGE = 5;
     // 500 ms for now, until we define the movement rate of the Hero.
@@ -48,5 +55,54 @@ public class Enemy extends Character implements AlienBehavior {
                     current.getRow(), current.getColumn(), label,
                     target.getRow(), target.getColumn(), distance);
         }
+
+        Tile destination = alienState == State.CHASING
+                ? stepTowardHero(lv, current, target)
+                : randomLegalStep(lv, current);
+        // Update the occupied tiles if the Alien can make a move.
+        if (destination != null) {
+            current.removeOccupant();
+            destination.setOccupant(this);
+        }
+    }
+
+    private Tile randomLegalStep(Level lv, Tile current) {
+        // During roaming, pick a random tile from the free neighboring tiles.
+        List<Tile> legalSteps = new ArrayList<>();
+        for (Direction direction : Direction.values()) {
+            Tile neighbor = lv.getNeighbor(current, direction);
+            if (neighbor != null && neighbor.isFree()) {
+                legalSteps.add(neighbor);
+            }
+        }
+        if (legalSteps.isEmpty()) return null;
+        return legalSteps.get(ThreadLocalRandom.current().nextInt(legalSteps.size()));
+    }
+
+    // Find a path towards the Hero by checking the closest tiles first (BFS).
+    private Tile stepTowardHero(Level lv, Tile start, Tile target) {
+        ArrayDeque<Tile> queue = new ArrayDeque<>();
+        // Store the first step of each path since the Alien moves one tile at a time.
+        Map<Tile, Tile> firstSteps = new HashMap<>();
+        queue.add(start);
+        firstSteps.put(start, start);
+
+        while (!queue.isEmpty()) {
+            Tile current = queue.removeFirst();
+            for (Direction direction : Direction.values()) {
+                Tile neighbor = lv.getNeighbor(current, direction);
+                if (neighbor == target) {
+                    // The Alien stops once it is next to the Hero.
+                    return current == start ? null : firstSteps.get(current);
+                }
+                // Skip walls, occupied tiles and tiles that were already checked.
+                if (neighbor == null || !neighbor.isFree() || firstSteps.containsKey(neighbor)) {
+                    continue;
+                }
+                firstSteps.put(neighbor, current == start ? neighbor : firstSteps.get(current));
+                queue.addLast(neighbor);
+            }
+        }
+        return null;
     }
 }
