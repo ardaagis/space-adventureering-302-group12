@@ -40,9 +40,7 @@ public record GameViewState(int rows, int columns, List<Cell> cells, List<Ground
                 AlienBehavior.State alienState = null;
                 if (tile.getOccupant() instanceof Enemy enemy && enemy.getHp() > 0) {
                     enemyKind = enemy.getKind().toString();
-                    if ("ALIEN".equalsIgnoreCase(enemyKind) && enemy instanceof AlienBehavior alien) {
-                        alienState = alien.getAlienState();
-                    }
+                    alienState = enemy.getAlienState();
                 }
                 cells.add(new Cell(row, col, tile.isWall(), tile.isWithinOneTileOf(position),
                         enemyKind, alienState));

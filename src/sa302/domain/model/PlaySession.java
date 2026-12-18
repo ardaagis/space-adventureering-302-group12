@@ -62,8 +62,7 @@ public class PlaySession {
      * System operation manageEnemies(playTime), contract CO12.
      *
      * <p>The elapsed time only grows while the session is not paused, so it stays correct however
-     * the pause was started. Nothing else is processed while paused. Enemy spawning and enemy
-     * actions are added in their own issues.
+     * the pause was started. Enemy decisions use the same active play time as the screen.
      */
     public void manageEnemies(int playTime) {
         int sinceLastTick = playTime - lastPlayTime;
@@ -72,6 +71,7 @@ public class PlaySession {
             return;
         }
         elapsedTime += sinceLastTick;
+        level.actEnemies(hero, elapsedTime);
     }
 
     public void pause() { isPaused = true; }

@@ -94,6 +94,25 @@ public class Level {
         }
     }
 
+    // CO12: Give each enemy a chance to act at the current time.
+    public void actEnemies(Hero hero, int at) {
+        for (Enemy enemy : enemies) {
+            enemy.actIfDue(this, hero, at);
+        }
+    }
+
+    // Find the tile that the enemy is currently occupying.
+    Tile findEnemyTile(Enemy enemy) {
+        for (Tile[] row : tiles) {
+            for (Tile tile : row) {
+                if (tile.getOccupant() == enemy) {
+                    return tile;
+                }
+            }
+        }
+        return null;
+    }
+
     public Tile getTile(int row, int column) { return tiles[row][column]; }
     public int getRows() { return tiles.length; }
     public int getColumns() { return tiles[0].length; }
