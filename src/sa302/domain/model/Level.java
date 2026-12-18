@@ -12,6 +12,7 @@ public class Level {
     private final Tile[][] tiles;
     private final List<Enemy> enemies = new ArrayList<>();
     private final Map<Integer, GroundItem> groundItems = new LinkedHashMap<>();
+    private final List<Container> containers = new ArrayList<>();
     private final Random random = new Random();
 
     /** Each string is one row: '#' = wall, '.' = floor. */
@@ -99,4 +100,43 @@ public class Level {
     public int getColumns() { return tiles[0].length; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    // ---- Demo 1 (Can): edge tiles for spawning, containers and the hidden target ----
+
+    /** A tile on the outer ring of the grid (row 0, last row, column 0 or last column). */
+    public boolean isEdgeTile(Tile t) {
+        return t.getRow() == 0 || t.getColumn() == 0
+                || t.getRow() == getRows() - 1 || t.getColumn() == getColumns() - 1;
+    }
+
+    /** All edge tiles that are free (no wall, no character) and have no ground item. */
+    public List<Tile> findEmptyEdgeTiles() {
+        List<Tile> result = new ArrayList<>();
+        for (int r = 0; r < getRows(); r++) {
+            for (int c = 0; c < getColumns(); c++) {
+                Tile t = tiles[r][c];
+                if (isEdgeTile(t) && t.isFree() && getGroundItemAt(t) == null) {
+                    result.add(t);
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Random empty edge tile for spawning an enemy (CO12), or null when none is free. */
+    public Tile randomEmptyEdgeTile() {
+        List<Tile> empty = findEmptyEdgeTiles();
+        return empty.isEmpty() ? null : empty.get(random.nextInt(empty.size()));
+    }
+
+    public void addContainer(Container c) { containers.add(c); }
+
+    /** Sequence diagram "selectMapSource": hides the target item in a random container (CO1). */
+    public void hideTarget(Item target) {
+        if (!containers.isEmpty()) {
+            containers.get(random.nextInt(containers.size())).add(target);
+        }
+    }
+
+    public List<Container> getContainers() { return List.copyOf(containers); }
 }
