@@ -17,7 +17,8 @@ public record GameViewState(int rows, int columns, List<Cell> cells, List<Ground
         slots = Map.copyOf(slots);
     }
 
-    public record Cell(int row, int column, boolean wall, boolean inReach, String enemyKind) {}
+    public record Cell(int row, int column, boolean wall, boolean inReach, String enemyKind,
+                       AlienBehavior.State alienState) {}
     public record HeroStats(int row, int column, int hp, int str, int shield, int energy,
                             String weapon, String armor) {}
     public record ItemView(int id, String name, ItemKind kind, int charge) {
@@ -35,9 +36,16 @@ public record GameViewState(int rows, int columns, List<Cell> cells, List<Ground
         for (int row = 0; row < level.getRows(); row++) {
             for (int col = 0; col < level.getColumns(); col++) {
                 Tile tile = level.getTile(row, col);
-                String enemyKind = tile.getOccupant() instanceof Enemy enemy && enemy.getHp() > 0
-                        ? enemy.getKind().toString() : null;
-                cells.add(new Cell(row, col, tile.isWall(), tile.isWithinOneTileOf(position), enemyKind));
+                String enemyKind = null;
+                AlienBehavior.State alienState = null;
+                if (tile.getOccupant() instanceof Enemy enemy && enemy.getHp() > 0) {
+                    enemyKind = enemy.getKind().toString();
+                    if ("ALIEN".equalsIgnoreCase(enemyKind) && enemy instanceof AlienBehavior alien) {
+                        alienState = alien.getAlienState();
+                    }
+                }
+                cells.add(new Cell(row, col, tile.isWall(), tile.isWithinOneTileOf(position),
+                        enemyKind, alienState));
             }
         }
 

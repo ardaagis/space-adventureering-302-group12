@@ -5,6 +5,7 @@ import sa302.application.controllers.GameListener;
 import sa302.application.controllers.GameViewState;
 import sa302.application.controllers.GameViewState.ItemView;
 import sa302.domain.model.ActionName;
+import sa302.domain.model.AlienBehavior;
 import sa302.domain.model.Container;
 import sa302.domain.model.Direction;
 import sa302.domain.model.ItemKind;
@@ -29,6 +30,9 @@ public class PlayScreen extends JPanel implements GameListener {
     private static final int CELL = 48;
     private static final int SLOT_SIZE = 27;
     private static final int SLOT_STEP = 30;
+    private static final Color CHASING = new Color(255, 105, 105);
+    private static final Color ROAMING = new Color(255, 213, 89);
+    private static final Color MARKER_INK = new Color(19, 21, 31);
     private final GameController controller;
     private GameViewState state;
     private final JLabel message = new JLabel(" ");
@@ -272,6 +276,18 @@ public class PlayScreen extends JPanel implements GameListener {
         board.dispose();
     }
 
+    private void drawAlienMarker(Graphics2D g, int x, int y, AlienBehavior.State behavior) {
+        boolean chasing = behavior == AlienBehavior.State.CHASING;
+        String symbol = chasing ? "!" : "?";
+        g.setColor(MARKER_INK);
+        g.fillRoundRect(x, y, 18, 18, 6, 6);
+        g.setColor(chasing ? CHASING : ROAMING);
+        g.fillRoundRect(x + 1, y + 1, 16, 16, 5, 5);
+        g.setColor(MARKER_INK);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        g.drawString(symbol, x + (18 - g.getFontMetrics().stringWidth(symbol)) / 2, y + 14);
+    }
+
     private void drawBoard(Graphics2D g) {
         GameViewState.HeroStats h = state.hero();
         for (GameViewState.Cell cell : state.cells()) {
@@ -286,10 +302,18 @@ public class PlayScreen extends JPanel implements GameListener {
         }
         drawGroundItems(g);
         int enemyCount = 0;
+        boolean showLegend = false;
         for (GameViewState.Cell cell : state.cells()) {
             if (cell.enemyKind() != null) {
                 enemyCount++;
-                draw(g, enemyImg, new Color(210, 50, 50), cell.column() * CELL, cell.row() * CELL, true);
+                int x = cell.column() * CELL;
+                int y = cell.row() * CELL;
+                draw(g, enemyImg, new Color(210, 50, 50), x, y, true);
+                if (cell.alienState() != null) {
+                    // Stay inside the tile even on the top edge or next to another Alien.
+                    drawAlienMarker(g, x + CELL - 18, y, cell.alienState());
+                    showLegend = true;
+                }
             }
         }
         draw(g, heroImg, new Color(40, 110, 230), h.column() * CELL, h.row() * CELL, true);
@@ -315,6 +339,14 @@ public class PlayScreen extends JPanel implements GameListener {
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
         g.drawString("Enemies  " + enemyCount, x, 274);
+        if (showLegend) {
+            drawAlienMarker(g, x, 282, AlienBehavior.State.CHASING);
+            drawAlienMarker(g, x + 98, 282, AlienBehavior.State.ROAMING);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+            g.drawString("Chasing", x + 23, 296);
+            g.drawString("Roaming", x + 121, 296);
+        }
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         g.setColor(new Color(180, 180, 200));
         g.drawString("Arrow keys to move", x, 318);
