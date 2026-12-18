@@ -4,16 +4,19 @@ import sa302.application.controllers.GameController;
 import sa302.application.controllers.GameViewState;
 import sa302.application.controllers.MapSource;
 import sa302.domain.model.AlienBehavior;
+import sa302.domain.model.Direction;
 import sa302.domain.model.Enemy;
 import sa302.domain.model.Level;
+import sa302.domain.model.PlaySession;
+import sa302.domain.model.Tile;
 
 import javax.swing.SwingUtilities;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
-/** Changes only the reported behavior, keeping the Alien and displayed second fixed. */
+/** Checks both isolated marker changes and the live session-to-screen path. */
 public final class AlienIndicatorCheck {
-    private static final class SimulatedAlien extends Enemy implements AlienBehavior {
+    private static final class SimulatedAlien extends Enemy {
         private State state;
 
         SimulatedAlien() {
@@ -40,14 +43,19 @@ public final class AlienIndicatorCheck {
         }
 
         boolean hasMarker(int rgb) {
+            return hasMarker(0, 0, rgb);
+        }
+
+        boolean hasMarker(int row, int column, int rgb) {
             BufferedImage image = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = image.createGraphics();
             printAll(graphics);
             graphics.dispose();
-            // Inspect just the first tile so the legend cannot satisfy the check.
-            int top = getComponentAt(1, 1).getHeight();
+            // Inspect only the requested tile so the legend cannot satisfy the check.
+            int top = getComponentAt(1, 1).getHeight() + row * 48;
+            int left = column * 48;
             for (int y = top; y < top + 48; y++) {
-                for (int x = 0; x < 48; x++) {
+                for (int x = left; x < left + 48; x++) {
                     if ((image.getRGB(x, y) & 0xffffff) == rgb) return true;
                 }
             }
@@ -60,7 +68,7 @@ public final class AlienIndicatorCheck {
         System.out.println("PASS  " + description);
     }
 
-    private static void run() {
+    private static void checkIsolatedMarkers() {
         GameController controller = new GameController();
         controller.selectMapSource(MapSource.RANDOM);
         try {
@@ -93,7 +101,45 @@ public final class AlienIndicatorCheck {
         }
     }
 
+    private static void checkLiveAlien() {
+        GameController controller = new GameController();
+        controller.selectMapSource(MapSource.RANDOM);
+        try {
+            PlaySession session = controller.getSession();
+            Level level = session.getLevel();
+            session.getHero().moveTo(level.getTile(5, 5));
+            Enemy alien = (Enemy) level.getTile(5, 7).getOccupant();
+            Screen screen = new Screen(controller);
+            controller.onTick(500);
+            check(level.getTile(5, 6).getOccupant() == alien && screen.hasMarker(5, 6, 0xff6969),
+                    "The first decision moves the Alien and shows Chasing without input");
+
+            session.getHero().moveTo(level.getTile(1, 1));
+            controller.pause();
+            controller.onTick(2500);
+            controller.resume();
+            controller.onTick(2999);
+            check(session.getElapsedTime() == 999 && level.getTile(5, 6).getOccupant() == alien
+                    && screen.hasMarker(5, 6, 0xff6969), "Paused time cannot trigger another decision");
+
+            controller.onTick(3000);
+            Tile previous = level.getTile(5, 6);
+            boolean markerFollowed = false;
+            for (Direction direction : Direction.values()) {
+                Tile next = level.getNeighbor(previous, direction);
+                if (next != null && next.getOccupant() == alien) {
+                    markerFollowed = screen.hasMarker(next.getRow(), next.getColumn(), 0xffd559);
+                }
+            }
+            check(previous.isFree() && markerFollowed,
+                    "At one active second the Alien roams and the yellow marker follows it");
+        } finally {
+            controller.pause();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
-        SwingUtilities.invokeAndWait(AlienIndicatorCheck::run);
+        SwingUtilities.invokeAndWait(AlienIndicatorCheck::checkIsolatedMarkers);
+        SwingUtilities.invokeAndWait(AlienIndicatorCheck::checkLiveAlien);
     }
 }

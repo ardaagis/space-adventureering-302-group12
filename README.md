@@ -24,10 +24,10 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
 
 - The top bar shows current hero stats and elapsed play time. **Pause** freezes the clock,
   movement, equipment and TAKE. **Resume** continues the same session.
-- The map and enemy count refresh when a tick changes the board. This version starts with
-  one stationary Alien. Timed spawning and Alien behavior are tracked in #3 and #4.
-- A red **!** marks a Chasing Alien and a yellow **?** marks a Roaming Alien.
-  The marker appears when the AI reports its first decision.
+- The starting Alien checks its distance to the hero every 500 ms of active play.
+  Within five cells it chases the hero (**red !**) and stops on an adjacent tile.
+  Farther away it roams (**yellow ?**). Pause freezes the Alien and its decision timer.
+  Additional timed spawns are tracked in #3.
 
 ## Check the Observer
 With a JDK 17+ on macOS or Linux, run:
@@ -35,20 +35,21 @@ With a JDK 17+ on macOS or Linux, run:
 ```
 javac --release 17 -d out $(find src test -name "*.java")
 java -cp out:src sa302.application.controllers.ObserverCheck
+java -cp out:src sa302.domain.model.AlienAiCheck
 java -cp out:src sa302.ui.screens.AlienIndicatorCheck
 java -cp out:src sa302.foundation.timing.ClockCheck
 ```
 
 The observer check adds an enemy between two ticks to test an automatic redraw independently
-of the spawn algorithm. `AlienIndicatorCheck` uses a simulated Alien to verify that the
-screen changes between Roaming and Chasing while the position and displayed time stay
-fixed. The clock check takes about 40 seconds.
+of the spawn algorithm. `AlienAiCheck` checks detection, movement and obstacles.
+`AlienIndicatorCheck` tests isolated state changes, then drives the starting Alien
+through a chase, pause and return to roaming. The clock check takes about 40 seconds.
 
 ### Alien state integration (issues #4, #5 and #7)
 
-The AI implementation can expose its current decision by implementing `AlienBehavior`
-on the enemy and returning `State.CHASING`, `State.ROAMING` or `null` before the first
-decision from `getAlienState()`. The existing tick path handles screen updates.
+`PlaySession` passes active milliseconds to `Level.actEnemies`. Each enemy checks
+whether it is due to act. `GameViewState` reads the resulting position and
+`getAlienState()` together so the marker follows the Alien on the same tick.
 
 The Observer flow extends Design 1 Figure A and section 5.4.
 
@@ -57,9 +58,13 @@ sequenceDiagram
     participant Clock as GameClock
     participant Controller as GameController
     participant Session as PlaySession
+    participant Level
     participant View as PlayScreen
     Clock->>Controller: onTick(playTime)
     Controller->>Session: manageEnemies(playTime)
+    opt Session running
+        Session->>Level: actEnemies(hero, elapsedTime)
+    end
     Controller->>Controller: Capture GameViewState with Alien states
     opt Visible state changed
         Controller->>View: onGameStateChanged(snapshot)
