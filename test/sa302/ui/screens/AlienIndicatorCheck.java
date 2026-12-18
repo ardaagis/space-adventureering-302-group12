@@ -3,7 +3,12 @@ package sa302.ui.screens;
 import sa302.application.controllers.GameController;
 import sa302.application.controllers.GameViewState;
 import sa302.application.controllers.MapSource;
+import sa302.domain.model.ActionName;
 import sa302.domain.model.AlienBehavior;
+import sa302.domain.model.Item;
+import sa302.domain.model.ItemKind;
+import sa302.domain.model.Result;
+import sa302.domain.model.TakeAction;
 import sa302.domain.model.Direction;
 import sa302.domain.model.Enemy;
 import sa302.domain.model.Level;
@@ -47,15 +52,18 @@ public final class AlienIndicatorCheck {
         }
 
         boolean hasMarker(int row, int column, int rgb) {
+            return hasColor(column * 48, row * 48, 48, rgb);
+        }
+
+        boolean hasColor(int left, int yOffset, int size, int rgb) {
             BufferedImage image = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = image.createGraphics();
             printAll(graphics);
             graphics.dispose();
-            // Inspect only the requested tile so the legend cannot satisfy the check.
-            int top = getComponentAt(1, 1).getHeight() + row * 48;
-            int left = column * 48;
-            for (int y = top; y < top + 48; y++) {
-                for (int x = left; x < left + 48; x++) {
+            // Inspect only the requested area so the legend cannot satisfy the check.
+            int top = getComponentAt(1, 1).getHeight() + yOffset;
+            for (int y = top; y < top + size; y++) {
+                for (int x = left; x < left + size; x++) {
                     if ((image.getRGB(x, y) & 0xffffff) == rgb) return true;
                 }
             }
@@ -138,8 +146,40 @@ public final class AlienIndicatorCheck {
         }
     }
 
+    private static void checkMixedBoard() {
+        GameController controller = new GameController();
+        controller.selectMapSource(MapSource.RANDOM);
+        try {
+            PlaySession session = controller.getSession();
+            Level level = session.getLevel();
+            session.getHero().moveTo(level.getTile(1, 1));
+            Screen screen = new Screen(controller);
+            Item key = new Item(42, "Key", ItemKind.KEY, 0, 0, 0);
+            key.offerAction(ActionName.TAKE, new TakeAction(level));
+            level.placeGroundItem(key, level.getTile(1, 2));
+            for (int col = 4; col <= 8; col++) {
+                String kind = col % 2 == 0 ? "ANDROID" : "ALIEN";
+                level.addEnemy(new Enemy(kind, 15, 0, 2, 50), level.getTile(1, col));
+            }
+            controller.onTick(100);
+            check(screen.hasMarker(1, 2, 0xffc545), "Ground key is visible");
+            check(screen.hasMarker(5, 7, 0x447733), "Starting Alien stays visible");
+            for (int col = 4; col <= 8; col++) {
+                int color = col % 2 == 0 ? 0xa47d5b : 0x447733;
+                check(screen.hasMarker(1, col, color), "Correct enemy sprite at column " + col);
+            }
+            check(controller.performAction(42, ActionName.TAKE) == Result.SUCCESS
+                    && !screen.hasMarker(1, 2, 0xffc545)
+                    && screen.hasColor(level.getColumns() * 48 + 16, 114, 117, 0xffc545),
+                    "TAKE moves the key icon from the board to the inventory");
+        } finally {
+            controller.pause();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         SwingUtilities.invokeAndWait(AlienIndicatorCheck::checkIsolatedMarkers);
         SwingUtilities.invokeAndWait(AlienIndicatorCheck::checkLiveAlien);
+        SwingUtilities.invokeAndWait(AlienIndicatorCheck::checkMixedBoard);
     }
 }

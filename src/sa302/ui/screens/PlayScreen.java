@@ -47,7 +47,8 @@ public class PlayScreen extends JPanel implements GameListener {
     private final Image floor = sprite("walls.png", 5, 4);
     private final Image wall = sprite("walls.png", 1, 8);
     private final Image heroImg = sprite("enemies.png", 1, 2);
-    private final Image enemyImg = sprite("enemies.png", 8, 2);
+    private final Image alienImg = sprite("enemies.png", 8, 2);
+    private final Image androidImg = sprite("enemies.png", 5, 4);
     private final Image rifleImg = image("take-rifle.png");
     private final Image powerCellImg = image("take-cell.png");
 
@@ -212,6 +213,20 @@ public class PlayScreen extends JPanel implements GameListener {
     }
 
     private void drawItem(Graphics g, ItemView item, int x, int y, int width, int height) {
+        if (item.kind() == ItemKind.KEY) {
+            int unit = Math.max(1, Math.min(width, height) / 13);
+            int left = x + (width - 11 * unit) / 2;
+            int top = y + (height - 5 * unit) / 2;
+            g.setColor(new Color(255, 197, 69));
+            g.fillRect(left + unit, top, 3 * unit, unit);
+            g.fillRect(left + unit, top + 4 * unit, 3 * unit, unit);
+            g.fillRect(left, top + unit, unit, 3 * unit);
+            g.fillRect(left + 4 * unit, top + unit, unit, 3 * unit);
+            g.fillRect(left + 5 * unit, top + 2 * unit, 6 * unit, unit);
+            g.fillRect(left + 8 * unit, top + 3 * unit, unit, unit);
+            g.fillRect(left + 10 * unit, top + 3 * unit, unit, 2 * unit);
+            return;
+        }
         Image icon = item.kind() == ItemKind.POWER_CELL ? powerCellImg : null;
         if (item.kind() == ItemKind.WEAPON && item.charge() > 0) {
             icon = rifleImg;
@@ -308,7 +323,8 @@ public class PlayScreen extends JPanel implements GameListener {
                 enemyCount++;
                 int x = cell.column() * CELL;
                 int y = cell.row() * CELL;
-                draw(g, enemyImg, new Color(210, 50, 50), x, y, true);
+                boolean android = "ANDROID".equalsIgnoreCase(cell.enemyKind());
+                draw(g, android ? androidImg : alienImg, android ? Color.ORANGE : Color.RED, x, y, true);
                 if (cell.alienState() != null) {
                     // Stay inside the tile even on the top edge or next to another Alien.
                     drawAlienMarker(g, x + CELL - 18, y, cell.alienState());

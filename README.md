@@ -43,7 +43,10 @@ java -cp out:src sa302.foundation.timing.ClockCheck
 The observer check adds an enemy between two ticks to test an automatic redraw independently
 of the spawn algorithm. `AlienAiCheck` checks detection, movement and obstacles.
 `AlienIndicatorCheck` tests isolated state changes, then drives the starting Alien
-through a chase, pause and return to roaming. The clock check takes about 40 seconds.
+through a chase, pause and return to roaming. A separate test places a key and five extra enemies
+on the board. It checks both sprites and follows the key into inventory after TAKE.
+These test placements do not change the starting map or implement spawning.
+The clock check takes about 40 seconds.
 
 ### Alien state integration (issues #4, #5 and #7)
 
