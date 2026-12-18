@@ -26,6 +26,8 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
   movement, equipment and TAKE. **Resume** continues the same session.
 - The map and enemy count refresh when a tick changes the board. This version starts with
   one stationary Alien. Timed spawning and Alien behavior are tracked in #3 and #4.
+- A red **!** marks a Chasing Alien and a yellow **?** marks a Roaming Alien.
+  The marker appears when the AI reports its first decision.
 
 ## Check the Observer
 With a JDK 17+ on macOS or Linux, run:
@@ -33,11 +35,37 @@ With a JDK 17+ on macOS or Linux, run:
 ```
 javac --release 17 -d out $(find src test -name "*.java")
 java -cp out:src sa302.application.controllers.ObserverCheck
+java -cp out:src sa302.ui.screens.AlienIndicatorCheck
 java -cp out:src sa302.foundation.timing.ClockCheck
 ```
 
 The observer check adds an enemy between two ticks to test an automatic redraw independently
-of the spawn algorithm. The clock check takes about 40 seconds.
+of the spawn algorithm. `AlienIndicatorCheck` uses a simulated Alien to verify that the
+screen changes between Roaming and Chasing while the position and displayed time stay
+fixed. The clock check takes about 40 seconds.
+
+### Alien state integration (issues #4, #5 and #7)
+
+The AI implementation can expose its current decision by implementing `AlienBehavior`
+on the enemy and returning `State.CHASING`, `State.ROAMING` or `null` before the first
+decision from `getAlienState()`. The existing tick path handles screen updates.
+
+The Observer flow extends Design 1 Figure A and section 5.4.
+
+```mermaid
+sequenceDiagram
+    participant Clock as GameClock
+    participant Controller as GameController
+    participant Session as PlaySession
+    participant View as PlayScreen
+    Clock->>Controller: onTick(playTime)
+    Controller->>Session: manageEnemies(playTime)
+    Controller->>Controller: Capture GameViewState with Alien states
+    opt Visible state changed
+        Controller->>View: onGameStateChanged(snapshot)
+        View->>View: repaint()
+    end
+```
 
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |
@@ -45,7 +73,7 @@ of the spawn algorithm. The clock check takes about 40 seconds.
 | UI | `sa302.ui.screens` | MainMenuScreen, PlayScreen (implements GameListener) |
 | Application | `sa302.application.controllers` | GameController, GameListener, GameViewState, MapSource |
 | Foundation | `sa302.foundation.timing` | GameClock, TickListener |
-| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
+| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, AlienBehavior, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
 | Domain | `sa302.domain.generation` | LevelGenerator |
 
 ## Design alternatives in the code (Design 1, Section 5)
