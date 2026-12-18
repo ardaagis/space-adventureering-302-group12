@@ -72,6 +72,24 @@ sequenceDiagram
     end
 ```
 
+### Standalone Alien AI checks (CO12 / Issue #4)
+
+Use JDK 17 or newer. From the repository root, compile the test and its dependencies, then run it.
+These commands work on Windows, macOS and Linux.
+
+```sh
+javac --release 17 -encoding UTF-8 -d out -sourcepath src test/sa302/domain/model/AlienAiCheck.java
+java -cp out sa302.domain.model.AlienAiCheck
+```
+
+The check supplies active game timestamps directly. It tests Chasing and Roaming
+transitions at the five-cell boundary, diagonal distance rounding, movement timing,
+walls and occupied tiles. A successful run ends with:
+
+```text
+ALL ALIEN AI CHECKS PASSED
+```
+
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |
 |---|---|---|
