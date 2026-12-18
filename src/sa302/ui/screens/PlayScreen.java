@@ -285,8 +285,10 @@ public class PlayScreen extends JPanel implements GameListener {
             }
         }
         drawGroundItems(g);
+        int enemyCount = 0;
         for (GameViewState.Cell cell : state.cells()) {
-            if (cell.enemy()) {
+            if (cell.enemyKind() != null) {
+                enemyCount++;
                 draw(g, enemyImg, new Color(210, 50, 50), cell.column() * CELL, cell.row() * CELL, true);
             }
         }
@@ -308,6 +310,12 @@ public class PlayScreen extends JPanel implements GameListener {
         g.drawString("Weapon: " + h.weapon(), x, 51);
         g.drawString("Armor: " + h.armor(), x, 72);
         drawInventory(g, x, 104);
+        g.setColor(new Color(111, 128, 151));
+        g.drawLine(x, 249, x + 192, 249);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        g.drawString("Enemies  " + enemyCount, x, 274);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         g.setColor(new Color(180, 180, 200));
         g.drawString("Arrow keys to move", x, 318);
         g.drawString("1 / 2 to equip gear", x, 340);
