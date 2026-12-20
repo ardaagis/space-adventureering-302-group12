@@ -223,7 +223,7 @@ public class PlayScreen extends JPanel implements GameListener {
                 Character o = t.getOccupant();
                 if (o instanceof Hero) draw(g, heroImg, new Color(40, 110, 230), x, y, true);
                 else if (o instanceof Enemy e) {
-                    boolean android = "ANDROID".equals(e.getKind());
+                    boolean android = "ANDROID".equalsIgnoreCase(e.getKind());
                     draw(g, android ? androidImg : enemyImg, new Color(210, 50, 50), x, y, true);
                     if (!android) {
                         String label = e.getState() == Enemy.AiState.CHASING ? "Chasing" : "Roaming";

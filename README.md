@@ -3,6 +3,8 @@
 COMP302 Fall 2026 – Group 12 – Design 1 partial demo.
 
 ## Run
+
+See `requirements.txt` (Java 17+, no external libraries).
 Java 17 or newer.
 
 ```
@@ -29,14 +31,71 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
 |---|---|---|
 | UI | `sa302.ui.screens` | MainMenuScreen, PlayScreen (implements GameListener) |
 | Application | `sa302.application.controllers` | GameController, GameListener, MapSource |
-| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, Inventory, InventorySlot, Item, Container, Action, Effect, ActionName, Direction, ItemKind, Result |
+| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
 | Domain | `sa302.domain.generation` | LevelGenerator |
+| Foundation | `sa302.foundation.timing` | GameClock, TickListener |
 
 ## Design alternatives in the code (Design 1, Section 5)
 - 5.1 Actions: `Action` and `Effect` interfaces in `sa302.domain.model`. The TAKE interaction uses `TakeAction`.
 - 5.2 `Character` is the abstract superclass of `Hero` and `Enemy`; a `Tile` holds one `Character` occupant.
 - 5.3 `Item` has a `kind` attribute (`ItemKind`) instead of one subclass per kind.
-- 5.4 Observer: `PlayScreen` implements `GameListener`, so the controller never depends on a screen class.
+- 5.4 Observer: `GameClock` notifies `TickListener`, implemented by `GameController`.
+  `PlayScreen` also implements `GameListener`, but its notifications are not yet wired
+  on this branch; UI Observer work is tracked in #5.
 
 The UI only calls GameController; the game rules are in the domain classes (Model-View separation).
 Sprites in `src/sa302/ui/assets` are cut from the course tilesets.
+
+## CO5: key TAKE demo and regression checks
+
+The floor key at **row 5, column 3** (zero based) offers `TakeAction`, just like
+other ground items. It occupies one tile and therefore consumes one inventory slot.
+The hero can stand beside it or walk over it, then click it and choose **Take Key**.
+
+Compile the game and the standalone test/demo helpers (Java 17+, no extra libraries):
+
+```sh
+javac -d out $(find src test -name '*.java')
+java -Djava.awt.headless=true -cp out:src sa302.TakeCheck
+```
+
+On Windows use `out;src` as the classpath; the `find` command above is for macOS/Linux.
+In an IDE, mark `test` as an additional source folder and run `sa302.TakeCheck`.
+
+Repeatable presentation (helpers are under `test`, not in the production game):
+
+```sh
+java -cp out:src sa302.TakeDemo normal
+java -cp out:src sa302.TakeDemo last-slot
+java -cp out:src sa302.TakeDemo full
+```
+
+Run one mode at a time and close its window before starting the next.
+
+1. **normal:** the hero starts immediately left of the key. Point out **Inventory 2/16**
+   and its 4x4 grid. Click the **K** on the adjacent tile, choose **Take Key**.
+   Show **Inventory 3/16**, the K in the next slot, and the now-empty ground tile.
+   Say: "CO5 transfers the same key from the level to exactly one inventory slot."
+2. **last-slot:** start at **15/16**. Take the key; show **16/16** and the empty ground tile.
+3. **full:** start at **16/16**. Click the key. **Take Key** is disabled, with
+   "Not enough free inventory slots". Dismiss the menu; the key remains on the map.
+4. Run `TakeCheck` to show repeated TAKE requests are rejected even when sent directly
+   to the controller: after success they return `ACTION_UNAVAILABLE`; while full they
+   return `INVENTORY_FULL`. Neither duplicates the key nor changes existing slots.
+
+The helpers use the generated level, real `GameController`, `TakeAction` and `PlayScreen`.
+They stop the game clock for the fixture, position the hero beside the key, and
+optionally add filler cells for the capacity cases. Normal New Game behavior is
+unchanged apart from enabling TAKE on the key. Keep `src` on the classpath as shown
+above so the original sprite assets load.
+
+Optional screenshots of the real Swing panel, rendered without opening a window:
+
+```sh
+java -Djava.awt.headless=true -cp out:src sa302.TakeDemo screenshots screenshots
+```
+
+## OPEN and SEARCH diagrams
+
+[View the two-page interaction diagrams](docs/diagrams/OPEN-SEARCH-interactions.pdf).
+These are proposed interactions; OPEN and SEARCH execution is not implemented yet.

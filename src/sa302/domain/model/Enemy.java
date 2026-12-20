@@ -19,7 +19,7 @@ public class Enemy extends Character {
      * Demo 1 only updates and prints the state; movement and attacks come later.
      */
     public void actIfDue(Tile ownTile, Hero hero, int at) {
-        if (!"ALIEN".equals(kind) || ownTile == null || hero.getTile() == null) {
+        if (!"ALIEN".equalsIgnoreCase(kind) || ownTile == null || hero.getTile() == null) {
             return;
         }
         int dr = ownTile.getRow() - hero.getTile().getRow();
@@ -28,8 +28,8 @@ public class Enemy extends Character {
         AiState next = distance <= DETECTION_RANGE ? AiState.CHASING : AiState.ROAMING;
         if (next != state) {
             state = next;
-            System.out.printf("[%5.1fs] Alien at (%d,%d): %s (distance %d)%n",
-                    at / 1000.0, ownTile.getRow(), ownTile.getColumn(),
+            System.out.printf("[%3ds] Alien at (%d,%d): %s (distance %d)%n", at,
+                    ownTile.getRow(), ownTile.getColumn(),
                     state == AiState.CHASING ? "Chasing" : "Roaming", distance);
         }
     }

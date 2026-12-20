@@ -13,11 +13,26 @@ public class Level {
     private final List<Enemy> enemies = new ArrayList<>();
     private final Map<Integer, GroundItem> groundItems = new LinkedHashMap<>();
     private final List<Container> containers = new ArrayList<>();
-    private final Random random = new Random();
+    private final Random random;
+    public static final int MAX_ENEMIES = 6;
+    public static final int SPAWN_INTERVAL = 9;
+    static final double ALIEN_BELOW = 0.60;
+    static final double ANDROID_BELOW = 0.90;
+
+    public enum SpawnOutcome { ALIEN, ANDROID, NO_SPAWN_ROLL, CAP_REACHED, NO_FREE_EDGE, NOT_DUE }
+
+    private int nextSpawnTime = SPAWN_INTERVAL;
+
+    public int nextEventTime() {
+        return nextSpawnTime;
+    }
+
+    public Level(String name, String[] layout) { this(name, layout, new Random()); }
 
     /** Each string is one row: '#' = wall, '.' = floor. */
-    public Level(String name, String[] layout) {
+    public Level(String name, String[] layout, Random random) {
         this.name = name;
+        this.random = random;
         tiles = new Tile[layout.length][layout[0].length()];
         for (int r = 0; r < layout.length; r++)
             for (int c = 0; c < layout[r].length(); c++)
@@ -95,6 +110,56 @@ public class Level {
         }
     }
 
+    public SpawnOutcome spawnEnemy(Hero hero, int at) {
+        return spawnEnemy(hero, at, random.nextDouble());
+    }
+
+    SpawnOutcome spawnEnemy(Hero hero, int at, double roll) {
+        if (at < nextSpawnTime) return SpawnOutcome.NOT_DUE;
+        nextSpawnTime = (at / SPAWN_INTERVAL + 1) * SPAWN_INTERVAL;               // the slot is used even if nothing spawns
+        if (enemies.size() >= MAX_ENEMIES) return SpawnOutcome.CAP_REACHED;
+        SpawnOutcome type = classify(roll);
+        if (type == SpawnOutcome.NO_SPAWN_ROLL) return type;
+        Tile edge = randomEmptyEdgeTile();
+        if (edge == null) return SpawnOutcome.NO_FREE_EDGE;
+        addEnemy(type == SpawnOutcome.ALIEN ? EnemyFactory.createAlien()
+                                            : EnemyFactory.createAndroid(), edge);
+        return type;
+    }
+
+    static SpawnOutcome classify(double roll) {
+        if (roll < ALIEN_BELOW) return SpawnOutcome.ALIEN;
+        if (roll < ANDROID_BELOW) return SpawnOutcome.ANDROID;
+        return SpawnOutcome.NO_SPAWN_ROLL;
+    }
+
+
+    /** Lets every enemy act; in Demo 1 an Alien only updates its Chasing/Roaming state (CO12). */
+    public void actEnemies(Hero hero, int at) {
+        for (Enemy e : enemies) {
+            e.actIfDue(tileOf(e), hero, at);
+        }
+    }
+
+    public int getEnemyCount() { return enemies.size(); }
+    public List<Enemy> getEnemies() { return List.copyOf(enemies); }
+
+    public void removeEnemy(Enemy e) {
+        Tile t = tileOf(e);
+        if (enemies.remove(e) && t != null) t.removeOccupant();
+    }
+
+
+    Tile tileOf(Enemy e) {
+        for (Tile[] row : tiles)
+            for (Tile t : row)
+                if (t.getOccupant() == e) return t;
+        return null;
+    }
+
+
+
+
     public Tile getTile(int row, int column) { return tiles[row][column]; }
     public int getRows() { return tiles.length; }
     public int getColumns() { return tiles[0].length; }
@@ -139,56 +204,4 @@ public class Level {
     }
 
     public List<Container> getContainers() { return List.copyOf(containers); }
-
-    // ---- Demo 1: enemy spawning and Alien detection (CO12) ----
-
-    public static final int MAX_ENEMIES = 6;
-
-    /**
-     * One spawn opportunity: 60% Alien, 30% Android, 10% nothing, at most six living enemies,
-     * on a random empty edge tile. Returns the new enemy, or null when nothing was spawned.
-     */
-    public Enemy spawnEnemy(Hero hero, int at) {
-        if (enemies.size() >= MAX_ENEMIES) {
-            System.out.printf("[%5.1fs] Spawn skipped: %d enemies already%n", at / 1000.0, enemies.size());
-            return null;
-        }
-        Tile tile = randomEmptyEdgeTile();
-        if (tile == null) {
-            System.out.printf("[%5.1fs] Spawn skipped: no empty edge tile%n", at / 1000.0);
-            return null;
-        }
-        int roll = random.nextInt(100);
-        Enemy enemy;
-        if (roll < 60) {
-            enemy = new Enemy("ALIEN", 25, 4, 1, 50);
-        } else if (roll < 90) {
-            enemy = new Enemy("ANDROID", 15, 4, 2, 50);
-        } else {
-            System.out.printf("[%5.1fs] Spawn roll: no enemy this time%n", at / 1000.0);
-            return null;
-        }
-        addEnemy(enemy, tile);
-        System.out.printf("[%5.1fs] %s spawned at (%d,%d), enemies: %d/%d%n", at / 1000.0,
-                enemy.getKind(), tile.getRow(), tile.getColumn(), enemies.size(), MAX_ENEMIES);
-        return enemy;
-    }
-
-    /** Lets every enemy act; in Demo 1 an Alien only updates its Chasing/Roaming state. */
-    public void actEnemies(Hero hero, int at) {
-        for (Enemy e : enemies) {
-            e.actIfDue(findTileOf(e), hero, at);
-        }
-    }
-
-    private Tile findTileOf(Character c) {
-        for (Tile[] row : tiles) {
-            for (Tile t : row) {
-                if (t.getOccupant() == c) return t;
-            }
-        }
-        return null;
-    }
-
-    public List<Enemy> getEnemies() { return List.copyOf(enemies); }
 }
