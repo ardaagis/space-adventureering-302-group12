@@ -134,10 +134,10 @@ public class Level {
     }
 
 
-    /** Lets every enemy act; in Demo 1 an Alien only updates its Chasing/Roaming state (CO12). */
+    /** CO12: Let each enemy check whether its movement time is due, in active milliseconds. */
     public void actEnemies(Hero hero, int at) {
         for (Enemy e : enemies) {
-            e.actIfDue(tileOf(e), hero, at);
+            e.actIfDue(this, hero, at);
         }
     }
 

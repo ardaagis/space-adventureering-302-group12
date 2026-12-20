@@ -24,7 +24,34 @@ IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302
 - Enemy spawning and Alien state (CO12): every 9 seconds of play time there is one spawn opportunity
   (60% Alien, 30% Android, 10% none, at most 6 enemies, on an empty edge tile). Each Alien shows
   "Chasing" when the hero is within 5 tiles and "Roaming" otherwise, on the map and in the console.
+  Aliens take one legal step per 500 active milliseconds, following a shortest path when chasing
+  and choosing a random legal neighbor when roaming.
   Nothing spawns while the game is paused.
+
+## Run the Alien AI checks (CO12 / Issue #4)
+
+Use JDK 17 or newer. For a fresh checkout of `main`:
+
+```sh
+git clone -b main https://github.com/ardaagis/space-adventureering-302-group12.git
+cd space-adventureering-302-group12
+```
+
+From the repository root, compile the test and its dependencies, then run it.
+These commands work on Windows, macOS and Linux.
+
+```sh
+javac --release 17 -encoding UTF-8 -d out -sourcepath src test/sa302/domain/model/AlienAiCheck.java
+java -cp out sa302.domain.model.AlienAiCheck
+```
+
+The check supplies active game timestamps directly. It tests Chasing and Roaming
+transitions at the five-cell boundary, diagonal distance rounding, movement timing,
+walls and occupied tiles. A successful run ends with:
+
+```text
+ALL ALIEN AI CHECKS PASSED
+```
 
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |

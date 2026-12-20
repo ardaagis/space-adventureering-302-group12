@@ -63,7 +63,7 @@ public class PlaySession {
      *
      * <p>The elapsed time only grows while the session is not paused, so it stays correct however
      * the pause was started. Nothing else is processed while paused. Every 9 seconds there is one
-     * spawn opportunity (Level.spawnEnemy), then every Alien updates its Chasing/Roaming state.
+     * spawn opportunity (Level.spawnEnemy), then enemies check for due actions in milliseconds.
      */
     public void manageEnemies(int playTime) {
         int sinceLastTick = playTime - lastPlayTime;
@@ -80,7 +80,7 @@ public class PlaySession {
                         level.getEnemyCount(), Level.MAX_ENEMIES);
             }
         }
-        level.actEnemies(hero, seconds);
+        level.actEnemies(hero, elapsedTime);
     }
 
     public void pause() { isPaused = true; }
