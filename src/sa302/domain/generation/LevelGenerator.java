@@ -31,6 +31,7 @@ public class LevelGenerator {
 
         // A key lies on the floor. Items do not block movement, so the hero can walk over it (CO3).
         Item key = new Item(5, "Key", ItemKind.KEY, 0, 0, 0);
+        key.offerAction(ActionName.TAKE, take);
         lv.placeGroundItem(key, lv.getTile(5, 3));
 
         // A container that will hold the hidden target item (CO1).
@@ -44,3 +45,4 @@ public class LevelGenerator {
         return target;
     }
 }
+
