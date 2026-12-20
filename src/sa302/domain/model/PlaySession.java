@@ -7,6 +7,7 @@ public class PlaySession {
     private boolean isPaused;
     private final Hero hero;
     private final Level level;
+    private static final int MILLIS_PER_SECOND = 1000;
 
     public PlaySession(Level level, Hero hero) {
         this.level = level;
@@ -71,6 +72,9 @@ public class PlaySession {
             return;
         }
         elapsedTime += sinceLastTick;
+        if (hero.getHp() > 0) {                      
+            level.spawnEnemy(hero, elapsedTime / MILLIS_PER_SECOND);     
+        }    
     }
 
     public void pause() { isPaused = true; }
