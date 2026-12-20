@@ -31,6 +31,7 @@ public class PlayScreen extends JPanel implements GameListener {
     private final Image wall = sprite("walls.png", 1, 8);
     private final Image heroImg = sprite("enemies.png", 1, 2);
     private final Image enemyImg = sprite("enemies.png", 8, 2);
+    private final Image androidImg = sprite("enemies.png", 5, 2);
     private final Image rifleImg = image("take-rifle.png");
     private final Image powerCellImg = image("take-cell.png");
 
@@ -103,6 +104,9 @@ public class PlayScreen extends JPanel implements GameListener {
 
     @Override
     public void onSearchResult(Result result) { message = "Search: " + result; repaint(); }
+
+    @Override
+    public void onGameStateChanged() { repaint(); }
 
     private static BufferedImage image(String file) {
         URL resource = PlayScreen.class.getResource("/sa302/ui/assets/" + file);
@@ -218,7 +222,18 @@ public class PlayScreen extends JPanel implements GameListener {
                 int y = r * CELL;
                 Character o = t.getOccupant();
                 if (o instanceof Hero) draw(g, heroImg, new Color(40, 110, 230), x, y, true);
-                else if (o instanceof Enemy) draw(g, enemyImg, new Color(210, 50, 50), x, y, true);
+                else if (o instanceof Enemy e) {
+                    boolean android = "ANDROID".equals(e.getKind());
+                    draw(g, android ? androidImg : enemyImg, new Color(210, 50, 50), x, y, true);
+                    if (!android) {
+                        String label = e.getState() == Enemy.AiState.CHASING ? "Chasing" : "Roaming";
+                        g.setFont(new Font("SansSerif", Font.BOLD, 10));
+                        g.setColor(new Color(0, 0, 0, 170));
+                        g.fillRect(x + 1, y + 1, CELL - 2, 13);
+                        g.setColor(e.getState() == Enemy.AiState.CHASING ? new Color(255, 120, 110) : new Color(150, 220, 160));
+                        g.drawString(label, x + 4, y + 11);
+                    }
+                }
             }
         }
         int x = lv.getColumns() * CELL + 16;
@@ -238,5 +253,7 @@ public class PlayScreen extends JPanel implements GameListener {
         g.drawString("1 / 2 to equip gear", x, 362);
         g.drawString("Click a nearby item to take it", x, 382);
         g.drawString(message, 12, lv.getRows() * CELL + 21);
+        g.drawString(String.format("Time %ds   Enemies %d/%d", session.getElapsedTime() / 1000,
+                lv.getEnemies().size(), Level.MAX_ENEMIES), lv.getColumns() * CELL - 190, lv.getRows() * CELL + 21);
     }
 }

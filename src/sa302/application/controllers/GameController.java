@@ -42,6 +42,9 @@ public class GameController implements TickListener {
     public void manageEnemies(int playTime) {
         if (session != null) {
             session.manageEnemies(playTime);
+            if (listener != null) {
+                listener.onGameStateChanged();
+            }
         }
     }
 

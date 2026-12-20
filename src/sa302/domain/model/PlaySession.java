@@ -7,7 +7,6 @@ public class PlaySession {
     private boolean isPaused;
     private final Hero hero;
     private final Level level;
-    private static final int MILLIS_PER_SECOND = 1000;
 
     public PlaySession(Level level, Hero hero) {
         this.level = level;
@@ -62,9 +61,13 @@ public class PlaySession {
      * System operation manageEnemies(playTime), contract CO12.
      *
      * <p>The elapsed time only grows while the session is not paused, so it stays correct however
-     * the pause was started. Nothing else is processed while paused. Enemy spawning and enemy
-     * actions are added in their own issues.
+     * the pause was started. Nothing else is processed while paused. Every 9 seconds of play time
+     * there is one spawn opportunity, then every Alien updates its Chasing/Roaming state.
      */
+    /** One spawn opportunity every 9 seconds of active play time (CO12). */
+    public static final int SPAWN_INTERVAL = 9000;
+    private int nextSpawnAt = SPAWN_INTERVAL;
+
     public void manageEnemies(int playTime) {
         int sinceLastTick = playTime - lastPlayTime;
         lastPlayTime = playTime;
@@ -72,9 +75,11 @@ public class PlaySession {
             return;
         }
         elapsedTime += sinceLastTick;
-        if (hero.getHp() > 0) {                      
-            level.spawnEnemy(hero, elapsedTime / MILLIS_PER_SECOND);     
-        }    
+        while (elapsedTime >= nextSpawnAt) {
+            level.spawnEnemy(hero, nextSpawnAt);
+            nextSpawnAt += SPAWN_INTERVAL;
+        }
+        level.actEnemies(hero, elapsedTime);
     }
 
     public void pause() { isPaused = true; }
