@@ -13,11 +13,26 @@ public class Level {
     private final List<Enemy> enemies = new ArrayList<>();
     private final Map<Integer, GroundItem> groundItems = new LinkedHashMap<>();
     private final List<Container> containers = new ArrayList<>();
-    private final Random random = new Random();
+    private final Random random;
+    public static final int MAX_ENEMIES = 6;
+    public static final int SPAWN_INTERVAL = 9;
+    static final double ALIEN_BELOW = 0.60;
+    static final double ANDROID_BELOW = 0.90;
+
+    public enum SpawnOutcome { ALIEN, ANDROID, NO_SPAWN_ROLL, CAP_REACHED, NO_FREE_EDGE, NOT_DUE }
+
+    private int nextSpawnTime = SPAWN_INTERVAL;
+
+    public int nextEventTime() {
+        return nextSpawnTime;
+    }
+
+    public Level(String name, String[] layout) { this(name, layout, new Random()); }
 
     /** Each string is one row: '#' = wall, '.' = floor. */
-    public Level(String name, String[] layout) {
+    public Level(String name, String[] layout, Random random) {
         this.name = name;
+        this.random = random;
         tiles = new Tile[layout.length][layout[0].length()];
         for (int r = 0; r < layout.length; r++)
             for (int c = 0; c < layout[r].length(); c++)
@@ -94,6 +109,49 @@ public class Level {
             tiles = List.copyOf(tiles);
         }
     }
+
+    public SpawnOutcome spawnEnemy(Hero hero, int at) {
+        return spawnEnemy(hero, at, random.nextDouble());
+    }
+
+    SpawnOutcome spawnEnemy(Hero hero, int at, double roll) {
+        if (at < nextSpawnTime) return SpawnOutcome.NOT_DUE;
+        nextSpawnTime = (at / SPAWN_INTERVAL + 1) * SPAWN_INTERVAL;               // the slot is used even if nothing spawns
+        if (enemies.size() >= MAX_ENEMIES) return SpawnOutcome.CAP_REACHED;
+        SpawnOutcome type = classify(roll);
+        if (type == SpawnOutcome.NO_SPAWN_ROLL) return type;
+        Tile edge = randomEmptyEdgeTile();
+        if (edge == null) return SpawnOutcome.NO_FREE_EDGE;
+        addEnemy(type == SpawnOutcome.ALIEN ? EnemyFactory.createAlien()
+                                            : EnemyFactory.createAndroid(), edge);
+        return type;
+    }
+
+    static SpawnOutcome classify(double roll) {
+        if (roll < ALIEN_BELOW) return SpawnOutcome.ALIEN;
+        if (roll < ANDROID_BELOW) return SpawnOutcome.ANDROID;
+        return SpawnOutcome.NO_SPAWN_ROLL;
+    }
+
+
+    public int getEnemyCount() { return enemies.size(); }
+    public List<Enemy> getEnemies() { return List.copyOf(enemies); }
+
+    public void removeEnemy(Enemy e) {
+        Tile t = tileOf(e);
+        if (enemies.remove(e) && t != null) t.removeOccupant();
+    }
+
+
+    Tile tileOf(Enemy e) {
+        for (Tile[] row : tiles)
+            for (Tile t : row)
+                if (t.getOccupant() == e) return t;
+        return null;
+    }
+
+
+
 
     public Tile getTile(int row, int column) { return tiles[row][column]; }
     public int getRows() { return tiles.length; }
