@@ -12,11 +12,27 @@ public class Level {
     private final Tile[][] tiles;
     private final List<Enemy> enemies = new ArrayList<>();
     private final Map<Integer, GroundItem> groundItems = new LinkedHashMap<>();
-    private final Random random = new Random();
+    private final List<Container> containers = new ArrayList<>();
+    private final Random random;
+    public static final int MAX_ENEMIES = 6;
+    public static final int SPAWN_INTERVAL = 9;
+    static final double ALIEN_BELOW = 0.60;
+    static final double ANDROID_BELOW = 0.90;
+
+    public enum SpawnOutcome { ALIEN, ANDROID, NO_SPAWN_ROLL, CAP_REACHED, NO_FREE_EDGE, NOT_DUE }
+
+    private int nextSpawnTime = SPAWN_INTERVAL;
+
+    public int nextEventTime() {
+        return nextSpawnTime;
+    }
+
+    public Level(String name, String[] layout) { this(name, layout, new Random()); }
 
     /** Each string is one row: '#' = wall, '.' = floor. */
-    public Level(String name, String[] layout) {
+    public Level(String name, String[] layout, Random random) {
         this.name = name;
+        this.random = random;
         tiles = new Tile[layout.length][layout[0].length()];
         for (int r = 0; r < layout.length; r++)
             for (int c = 0; c < layout[r].length(); c++)
@@ -94,28 +110,98 @@ public class Level {
         }
     }
 
-    // CO12: Give each enemy a chance to act at the current time.
+    public SpawnOutcome spawnEnemy(Hero hero, int at) {
+        return spawnEnemy(hero, at, random.nextDouble());
+    }
+
+    SpawnOutcome spawnEnemy(Hero hero, int at, double roll) {
+        if (at < nextSpawnTime) return SpawnOutcome.NOT_DUE;
+        nextSpawnTime = (at / SPAWN_INTERVAL + 1) * SPAWN_INTERVAL;               // the slot is used even if nothing spawns
+        if (enemies.size() >= MAX_ENEMIES) return SpawnOutcome.CAP_REACHED;
+        SpawnOutcome type = classify(roll);
+        if (type == SpawnOutcome.NO_SPAWN_ROLL) return type;
+        Tile edge = randomEmptyEdgeTile();
+        if (edge == null) return SpawnOutcome.NO_FREE_EDGE;
+        addEnemy(type == SpawnOutcome.ALIEN ? EnemyFactory.createAlien()
+                                            : EnemyFactory.createAndroid(), edge);
+        return type;
+    }
+
+    static SpawnOutcome classify(double roll) {
+        if (roll < ALIEN_BELOW) return SpawnOutcome.ALIEN;
+        if (roll < ANDROID_BELOW) return SpawnOutcome.ANDROID;
+        return SpawnOutcome.NO_SPAWN_ROLL;
+    }
+
+
+    /** CO12: Let each enemy check whether its movement time is due, in active milliseconds. */
     public void actEnemies(Hero hero, int at) {
-        for (Enemy enemy : enemies) {
-            enemy.actIfDue(this, hero, at);
+        for (Enemy e : enemies) {
+            e.actIfDue(this, hero, at);
         }
     }
 
-    // Find the tile that the enemy is currently occupying.
-    Tile findEnemyTile(Enemy enemy) {
-        for (Tile[] row : tiles) {
-            for (Tile tile : row) {
-                if (tile.getOccupant() == enemy) {
-                    return tile;
-                }
-            }
-        }
+    public int getEnemyCount() { return enemies.size(); }
+    public List<Enemy> getEnemies() { return List.copyOf(enemies); }
+
+    public void removeEnemy(Enemy e) {
+        Tile t = tileOf(e);
+        if (enemies.remove(e) && t != null) t.removeOccupant();
+    }
+
+
+    Tile tileOf(Enemy e) {
+        for (Tile[] row : tiles)
+            for (Tile t : row)
+                if (t.getOccupant() == e) return t;
         return null;
     }
+
+
+
 
     public Tile getTile(int row, int column) { return tiles[row][column]; }
     public int getRows() { return tiles.length; }
     public int getColumns() { return tiles[0].length; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    // ---- Demo 1 (Can): edge tiles for spawning, containers and the hidden target ----
+
+    /** A tile on the outer ring of the grid (row 0, last row, column 0 or last column). */
+    public boolean isEdgeTile(Tile t) {
+        return t.getRow() == 0 || t.getColumn() == 0
+                || t.getRow() == getRows() - 1 || t.getColumn() == getColumns() - 1;
+    }
+
+    /** All edge tiles that are free (no wall, no character) and have no ground item. */
+    public List<Tile> findEmptyEdgeTiles() {
+        List<Tile> result = new ArrayList<>();
+        for (int r = 0; r < getRows(); r++) {
+            for (int c = 0; c < getColumns(); c++) {
+                Tile t = tiles[r][c];
+                if (isEdgeTile(t) && t.isFree() && getGroundItemAt(t) == null) {
+                    result.add(t);
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Random empty edge tile for spawning an enemy (CO12), or null when none is free. */
+    public Tile randomEmptyEdgeTile() {
+        List<Tile> empty = findEmptyEdgeTiles();
+        return empty.isEmpty() ? null : empty.get(random.nextInt(empty.size()));
+    }
+
+    public void addContainer(Container c) { containers.add(c); }
+
+    /** Sequence diagram "selectMapSource": hides the target item in a random container (CO1). */
+    public void hideTarget(Item target) {
+        if (!containers.isEmpty()) {
+            containers.get(random.nextInt(containers.size())).add(target);
+        }
+    }
+
+    public List<Container> getContainers() { return List.copyOf(containers); }
 }

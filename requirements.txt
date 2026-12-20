@@ -1,0 +1,28 @@
+# Space Adventureering 302 - COMP302 Fall 2026, Group 12
+# Requirements to build and run the game
+
+## Runtime / build
+- Java Development Kit (JDK) 17 or newer (tested with JDK 17 and JDK 21)
+- A desktop environment that can open a window (the game uses Java Swing)
+
+## Libraries
+- The game runtime uses standard Java libraries: Java Swing and AWT (user interface),
+  javax.imageio (sprites), and java.util (collections, random numbers).
+- JUnit is used by test classes currently stored under src. Include the bundled
+  lib/junit-platform-console-standalone-6.1.3.jar when compiling all source files;
+  no separate download is needed.
+- The sprites in src/sa302/ui/assets come from the course tilesets.
+
+## How to run
+Command line (from the project folder):
+    javac -cp "lib/*" -d out $(find src -name "*.java")
+    java -cp out:src sa302.Main
+On Windows:
+    java -cp "out;src" sa302.Main
+
+IntelliJ IDEA / Eclipse:
+    1. Open the project folder.
+    2. Mark the "src" folder as Sources Root.
+    3. Add the JUnit JAR from lib to the build path.
+    4. Run sa302.Main.
+

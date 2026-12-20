@@ -8,7 +8,9 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Enemy extends Character implements AlienBehavior {
-    private static final int DETECTION_RANGE = 5;
+    public static final int DETECTION_RANGE = 5;
+
+    public enum AiState { ROAMING, CHASING }
     // 500 ms for now, until we define the movement rate of the Hero.
     static final int MOVE_INTERVAL_MILLIS = 500;
 
@@ -26,6 +28,11 @@ public class Enemy extends Character implements AlienBehavior {
     @Override
     public State getAlienState() { return alienState; }
 
+    // Used by the current PlayScreen; both getters read the same Alien state.
+    public AiState getState() {
+        return alienState == State.CHASING ? AiState.CHASING : AiState.ROAMING;
+    }
+
     // CO12: Update the Alien when it is time for its next action.
     public void actIfDue(Level lv, Hero hero, int at) {
         // Check if the Alien can act at this point in time.
@@ -35,7 +42,7 @@ public class Enemy extends Character implements AlienBehavior {
         }
 
         // Find the current positions of the Alien and the Hero.
-        Tile current = lv.findEnemyTile(this);
+        Tile current = lv.tileOf(this);
         Tile target = hero.getTile();
         if (current == null || target == null) {
             return;
