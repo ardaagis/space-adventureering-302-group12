@@ -198,5 +198,7 @@ These are proposed interactions; OPEN and SEARCH execution is not implemented ye
 
 ## AI usage
 
-[Brief AI usage declaration](docs/ai-usage/Arda_AI_Usage_Declaration.pdf).
+- [TAKE declaration](docs/ai-usage/Arda_AI_Usage_Declaration.pdf)
+- [Game clock record](docs/ai-usage/Demo1_Game_Clock.pdf)
+- [Observer and play screen declaration](docs/ai-usage/Demo1_AI_Declaration.pdf)
 
