@@ -43,6 +43,10 @@ public final class TakeDemo {
     private static void snapshot(GameController controller, File file) throws Exception {
         PlayScreen screen = new PlayScreen(controller);
         screen.setSize(screen.getPreferredSize());
+        screen.doLayout();
+        for (var child : screen.getComponents()) {
+            if (child instanceof JPanel panel) panel.doLayout();
+        }
         BufferedImage image = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
         var graphics = image.createGraphics();
         screen.paint(graphics);
