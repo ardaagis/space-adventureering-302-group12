@@ -3,9 +3,11 @@ package sa302.domain.model;
 /** Receives the system operations from GameController and coordinates the domain objects. */
 public class PlaySession {
     private int elapsedTime;
+    private int lastPlayTime;
     private boolean isPaused;
     private final Hero hero;
     private final Level level;
+    private static final int MILLIS_PER_SECOND = 1000;
 
     public PlaySession(Level level, Hero hero) {
         this.level = level;
@@ -56,7 +58,35 @@ public class PlaySession {
 
     public record TakeSelection(Item item, int requiredSlots, boolean enabled) {}
 
+    /**
+     * System operation manageEnemies(playTime), contract CO12.
+     *
+     * <p>The elapsed time only grows while the session is not paused, so it stays correct however
+     * the pause was started. Nothing else is processed while paused. Every 9 seconds there is one
+     * spawn opportunity (Level.spawnEnemy), then enemies check for due actions in milliseconds.
+     */
+    public void manageEnemies(int playTime) {
+        int sinceLastTick = playTime - lastPlayTime;
+        lastPlayTime = playTime;
+        if (isPaused) {
+            return;
+        }
+        elapsedTime += sinceLastTick;
+        int seconds = elapsedTime / MILLIS_PER_SECOND;
+        if (hero.getHp() > 0) {
+            Level.SpawnOutcome outcome = level.spawnEnemy(hero, seconds);
+            if (outcome != Level.SpawnOutcome.NOT_DUE) {
+                System.out.printf("[%3ds] Spawn: %s, enemies %d/%d%n", seconds, outcome,
+                        level.getEnemyCount(), Level.MAX_ENEMIES);
+            }
+        }
+        level.actEnemies(hero, elapsedTime);
+    }
+
     public void pause() { isPaused = true; }
+
+    /** Ends a pause; used by GameController and later by the container window (CO9). */
+    public void resume() { isPaused = false; }
 
     public Hero getHero() { return hero; }
     public Level getLevel() { return level; }

@@ -1,0 +1,24 @@
+# Space Adventureering 302 - COMP302 Fall 2026, Group 12
+# Requirements to build and run the game
+
+## Runtime / build
+- Java Development Kit (JDK) 17 or newer (tested with JDK 17 and JDK 21)
+- A desktop environment that can open a window (the game uses Java Swing)
+
+## Libraries
+- No external libraries are needed.
+- Only the standard Java libraries are used: Java Swing and AWT (user interface),
+  javax.imageio (sprites), java.util (collections, random numbers).
+- The sprites in src/sa302/ui/assets come from the course tilesets.
+
+## How to run
+Command line (from the project folder):
+    javac -d out $(find src -name "*.java")
+    java -cp out:src sa302.Main
+On Windows:
+    java -cp "out;src" sa302.Main
+
+IntelliJ IDEA / Eclipse:
+    1. Open the project folder.
+    2. Mark the "src" folder as Sources Root.
+    3. Run sa302.Main.

@@ -7,4 +7,7 @@ import sa302.domain.model.Result;
 public interface GameListener {
     void onContainerOpened(Container c);
     void onSearchResult(Result result);
+
+    /** Called after the game state changed without player input (for example a timer tick). */
+    void onGameStateChanged();
 }
