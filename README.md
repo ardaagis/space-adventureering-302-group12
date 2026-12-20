@@ -109,6 +109,17 @@ walls and occupied tiles. A successful run ends with:
 ALL ALIEN AI CHECKS PASSED
 ```
 
+## Run the game clock check (Issue #2)
+
+```sh
+javac -d out -sourcepath src test/sa302/foundation/timing/ClockCheck.java
+java -cp out sa302.foundation.timing.ClockCheck
+```
+
+It runs in real time for about 40 seconds and checks the ticks at 9 and 18 seconds, that
+restarting or pausing never creates a second timer, and that paused time is not counted.
+A successful run ends with `ALL CHECKS PASSED`.
+
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |
 |---|---|---|
