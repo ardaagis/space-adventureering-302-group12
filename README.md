@@ -57,12 +57,23 @@ walls and occupied tiles. A successful run ends with:
 ALL ALIEN AI CHECKS PASSED
 ```
 
+## Run the game clock check (Issue #2)
+
+```sh
+javac -d out -sourcepath src test/sa302/foundation/timing/ClockCheck.java
+java -cp out sa302.foundation.timing.ClockCheck
+```
+
+It runs in real time for about 40 seconds and checks the ticks at 9 and 18 seconds, that
+restarting or pausing never creates a second timer, and that paused time is not counted.
+A successful run ends with `ALL CHECKS PASSED`.
+
 ## Packages (logical architecture, Design 1 Section 1)
 | Layer | Package | Classes in this demo |
 |---|---|---|
 | UI | `sa302.ui.screens` | MainMenuScreen, PlayScreen (implements GameListener) |
 | Application | `sa302.application.controllers` | GameController, GameListener, MapSource |
-| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
+| Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, EnemyFactory, AlienBehavior, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
 | Domain | `sa302.domain.generation` | LevelGenerator |
 | Foundation | `sa302.foundation.timing` | GameClock, TickListener |
 
@@ -71,8 +82,8 @@ ALL ALIEN AI CHECKS PASSED
 - 5.2 `Character` is the abstract superclass of `Hero` and `Enemy`; a `Tile` holds one `Character` occupant.
 - 5.3 `Item` has a `kind` attribute (`ItemKind`) instead of one subclass per kind.
 - 5.4 Observer: `GameClock` notifies `TickListener`, implemented by `GameController`.
-  `PlayScreen` also implements `GameListener`, but its notifications are not yet wired
-  on this branch; UI Observer work is tracked in #5.
+  On every tick `GameController` also notifies `GameListener`, implemented by `PlayScreen`,
+  which redraws the map, time and enemy count. Remaining UI Observer work is tracked in #5.
 
 The UI only calls GameController; the game rules are in the domain classes (Model-View separation).
 Sprites in `src/sa302/ui/assets` are cut from the course tilesets.
