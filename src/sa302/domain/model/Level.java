@@ -116,7 +116,7 @@ public class Level {
 
     SpawnOutcome spawnEnemy(Hero hero, int at, double roll) {
         if (at < nextSpawnTime) return SpawnOutcome.NOT_DUE;
-        nextSpawnTime += SPAWN_INTERVAL;                  // the slot is used even if nothing spawns
+        nextSpawnTime = (at / SPAWN_INTERVAL + 1) * SPAWN_INTERVAL;               // the slot is used even if nothing spawns
         if (enemies.size() >= MAX_ENEMIES) return SpawnOutcome.CAP_REACHED;
         SpawnOutcome type = classify(roll);
         if (type == SpawnOutcome.NO_SPAWN_ROLL) return type;
