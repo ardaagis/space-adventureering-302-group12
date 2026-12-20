@@ -3,6 +3,7 @@ package sa302.domain.model;
 /** Receives the system operations from GameController and coordinates the domain objects. */
 public class PlaySession {
     private int elapsedTime;
+    private int lastPlayTime;
     private boolean isPaused;
     private final Hero hero;
     private final Level level;
@@ -56,7 +57,26 @@ public class PlaySession {
 
     public record TakeSelection(Item item, int requiredSlots, boolean enabled) {}
 
+    /**
+     * System operation manageEnemies(playTime), contract CO12.
+     *
+     * <p>The elapsed time only grows while the session is not paused, so it stays correct however
+     * the pause was started. Nothing else is processed while paused. Enemy spawning and enemy
+     * actions are added in their own issues.
+     */
+    public void manageEnemies(int playTime) {
+        int sinceLastTick = playTime - lastPlayTime;
+        lastPlayTime = playTime;
+        if (isPaused) {
+            return;
+        }
+        elapsedTime += sinceLastTick;
+    }
+
     public void pause() { isPaused = true; }
+
+    /** Ends a pause; used by GameController and later by the container window (CO9). */
+    public void resume() { isPaused = false; }
 
     public Hero getHero() { return hero; }
     public Level getLevel() { return level; }
