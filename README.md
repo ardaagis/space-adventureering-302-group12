@@ -4,15 +4,19 @@ COMP302 Fall 2026 – Group 12 – Design 1 partial demo.
 
 ## Run
 
-See `requirements.txt` (Java 17+, no external libraries).
-Java 17 or newer.
+Java 17 or newer. The game uses standard Java libraries. Compiling all source files
+also compiles the JUnit tests currently under `src`, so include the bundled JAR in
+`lib/` as shown below. See `requirements.txt` for details.
 
 ```
-javac -d out $(find src -name "*.java")
-java -cp out:src sa302.Main          (Windows: java -cp "out;src" sa302.Main)
+javac -cp "lib/*" -d out $(find src -name "*.java")
+java -cp "out:src" sa302.Main
 ```
 
-IntelliJ / Eclipse: open the folder, mark `src` as the source folder, run `sa302.Main`.
+On Windows, run with `java -cp "out;src" sa302.Main`.
+
+IntelliJ / Eclipse: open the folder, mark `src` as the source folder, add the JUnit JAR
+from `lib` to the build path, and run `sa302.Main`.
 
 ## What works
 - Main menu: **New Game**, **Build Mode** (placeholder), **Exit**
@@ -79,10 +83,10 @@ The floor key at **row 5, column 3** (zero based) offers `TakeAction`, just like
 other ground items. It occupies one tile and therefore consumes one inventory slot.
 The hero can stand beside it or walk over it, then click it and choose **Take Key**.
 
-Compile the game and the standalone test/demo helpers (Java 17+, no extra libraries):
+Compile the game and the standalone test/demo helpers (Java 17+; use the bundled JUnit JAR):
 
 ```sh
-javac -d out $(find src test -name '*.java')
+javac -cp "lib/*" -d out $(find src test -name '*.java')
 java -Djava.awt.headless=true -cp out:src sa302.TakeCheck
 ```
 
@@ -126,3 +130,8 @@ java -Djava.awt.headless=true -cp out:src sa302.TakeDemo screenshots screenshots
 
 [View the two-page interaction diagrams](docs/diagrams/OPEN-SEARCH-interactions.pdf).
 These are proposed interactions; OPEN and SEARCH execution is not implemented yet.
+
+## AI usage
+
+[Brief AI usage declaration](docs/ai-usage/Arda_AI_Usage_Declaration.pdf).
+
