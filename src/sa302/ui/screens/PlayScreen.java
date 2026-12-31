@@ -8,6 +8,7 @@ import sa302.domain.model.ActionName;
 import sa302.domain.model.AlienBehavior;
 import sa302.domain.model.Container;
 import sa302.domain.model.Direction;
+import sa302.domain.model.GameOutcome;
 import sa302.domain.model.ItemKind;
 import sa302.domain.model.PlaySession;
 import sa302.domain.model.Result;
@@ -169,6 +170,13 @@ public class PlayScreen extends JPanel implements GameListener {
         int seconds = next.elapsedSeconds();
         elapsed.setText(String.format("%02d:%02d", seconds / 60, seconds % 60));
         pause.setText(next.paused() ? "Resume" : "Pause");
+        boolean over = next.outcome() != GameOutcome.IN_PROGRESS;
+        pause.setEnabled(!over);
+        if (over && (state == null || state.outcome() != next.outcome())) {
+            message.setText(next.outcome() == GameOutcome.VICTORY
+                    ? "You retrieved the target item. You win!"
+                    : "Your health reached zero. Game over.");
+        }
         status.invalidate();
         if (state == null || state.rows() != next.rows() || state.columns() != next.columns()) {
             int height = Math.max(next.rows() * CELL, 384)
@@ -333,14 +341,20 @@ public class PlayScreen extends JPanel implements GameListener {
             }
         }
         draw(g, heroImg, new Color(40, 110, 230), h.column() * CELL, h.row() * CELL, true);
-        if (state.paused()) {
+        String banner = switch (state.outcome()) {
+            case VICTORY -> "Victory";
+            case DEFEAT -> "Defeat";
+            case IN_PROGRESS -> state.paused() ? "Paused" : null;
+        };
+        if (banner != null) {
             int width = state.columns() * CELL;
             int height = state.rows() * CELL;
             g.setColor(new Color(8, 10, 20, 175));
             g.fillRect(0, 0, width, height);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 26));
-            g.setColor(Color.WHITE);
-            g.drawString("Paused", (width - g.getFontMetrics().stringWidth("Paused")) / 2, height / 2 + 9);
+            g.setColor(state.outcome() == GameOutcome.VICTORY ? new Color(167, 234, 212)
+                    : state.outcome() == GameOutcome.DEFEAT ? new Color(255, 152, 151) : Color.WHITE);
+            g.drawString(banner, (width - g.getFontMetrics().stringWidth(banner)) / 2, height / 2 + 9);
         }
         int x = state.columns() * CELL + 16;
         g.setColor(Color.WHITE);
