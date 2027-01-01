@@ -1,0 +1,62 @@
+@startuml
+title Save game through the JsonCodec adapter (Design II, Feature A)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam sequence {
+  ParticipantBackgroundColor White
+  ParticipantBorderColor #333333
+}
+actor Player
+participant ":MenuScreen" as Menu
+participant ":GameController" as GC
+participant "saves :\nSaveGameRepository" as Repo #DDF3EC
+participant "codec :\nGsonJsonCodec" as Codec #DDF3EC
+participant "gson : Gson" as Gson #EEEEEE
+participant ":Files" as Files #EEEEEE
+
+Player -> Menu : click Save, enter name
+Menu -> GC : saveExists(name)
+activate GC
+GC -> Repo : exists(name)
+activate Repo
+Repo --> GC : found
+deactivate Repo
+GC --> Menu : found
+deactivate GC
+opt found
+  Menu -> Player : ask to overwrite
+  Player -> Menu : confirm
+end
+Menu -> GC : saveGame(name)
+activate GC
+GC -> GC : state = snapshot of the session
+GC -> Repo : save(name, state)
+activate Repo
+Repo -> Repo : file = SaveFile(name, savedAt, state)
+Repo -> Codec : toJson(file)
+activate Codec
+Codec -> Gson : toJson(file)
+activate Gson
+Gson --> Codec : text
+deactivate Gson
+Codec --> Repo : text
+deactivate Codec
+Repo -> Files : createTempFile(directory)
+Repo -> Files : writeString(temporary, text)
+Repo -> Files : move(temporary, <name>.json, REPLACE_EXISTING)
+alt write fails
+  Repo --> GC : StorageException
+  GC --> Menu : SAVE_FAILED (old save kept)
+else saved
+  Repo --> GC
+  deactivate Repo
+  GC --> Menu : SUCCESS
+end
+deactivate GC
+Menu -> Player : show "Game saved" or the error
+
+legend right
+  Green: added in Design II (GsonJsonCodec is the adapter)
+  Grey: Gson library (adaptee) and Java file API
+endlegend
+@enduml

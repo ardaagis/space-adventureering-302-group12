@@ -1,0 +1,85 @@
+@startuml
+!pragma layout smetana
+set separator none
+title Adapter: JsonCodec (Design II, Feature A Save/Load game)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam class {
+  BackgroundColor White
+  BorderColor #333333
+  BackgroundColor<<DesignII>> #DDF3EC
+  BorderColor<<DesignII>> #2E8B70
+  BackgroundColor<<library>> #EEEEEE
+}
+hide <<DesignII>> stereotype
+hide <<library>> stereotype
+
+package "Application layer" {
+  class GameController {
+    + saveExists(name : String) : boolean
+    + saveGame(name : String) : Result
+    + loadGame(name : String) : Result
+    + listSaves() : List<SaveInfo>
+  }
+}
+
+package "Services layer (sa302.services.files)" {
+  class "SaveGameRepository<T>" as Repo <<DesignII>> {
+    - directory : Path
+    - clock : Clock
+    + listSaves() : List<SaveInfo>
+    + exists(name : String) : boolean
+    + save(name : String, state : T)
+    + load(name : String) : T
+    + {static} isValidName(name : String) : boolean
+  }
+  interface JsonCodec <<DesignII>> {
+    + toJson(value : Object) : String
+    + fromJson(json : String, type : Type) : T
+  }
+  class GsonJsonCodec <<DesignII>> {
+    + toJson(value : Object) : String
+    + fromJson(json : String, type : Type) : T
+  }
+  class SaveInfo <<DesignII>> {
+    + name : String
+    + savedAt : LocalDateTime
+  }
+  class JsonException <<DesignII>>
+  class StorageException <<DesignII>>
+}
+
+package "External library (com.google.gson)" {
+  class Gson <<library>> {
+    + toJson(src : Object) : String
+    + fromJson(json : String, typeOfT : Type) : T
+  }
+}
+
+GameController --> "1\nsaves" Repo
+Repo --> "1\ncodec" JsonCodec : <<client>>
+JsonCodec <|.. GsonJsonCodec : <<adapter>>
+GsonJsonCodec --> "1\ngson" Gson : <<adaptee>>
+Repo ..> SaveInfo
+Repo ..> StorageException : <<throws>>
+JsonCodec ..> JsonException : <<throws>>
+
+note right of JsonCodec
+  Target: the only JSON operations
+  the game needs. Another library
+  (e.g. Jackson) needs one more
+  adapter class, nothing else changes.
+end note
+note bottom of GsonJsonCodec
+  Forwards each call to Gson and
+  turns JsonParseException into
+  our JsonException.
+end note
+
+legend right
+  Green: added in Design II
+  Grey: external library (allowed by the Phase II specification)
+  GameController methods are planned for Feature A.
+endlegend
+@enduml
