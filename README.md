@@ -5,8 +5,11 @@ COMP302 Fall 2026 – Group 12 – Demo 1.
 ## Run
 
 Java 17 or newer. The game uses standard Java libraries. Compiling all source files
-also compiles the JUnit tests currently under `src`, so include the bundled JAR in
+also compiles the JUnit tests currently under `src`, so include the bundled JARs in
 `lib/` as shown below. See `requirements.txt` for details.
+
+Save files use Gson 2.15.0 (`lib/gson-2.15.0.jar`, Apache License 2.0,
+https://github.com/google/gson), the JSON library the Phase II specification allows.
 
 ```
 javac -cp "lib/*" -d out $(find src -name "*.java")
@@ -15,8 +18,8 @@ java -cp "out:src" sa302.Main
 
 On Windows, run with `java -cp "out;src" sa302.Main`.
 
-IntelliJ / Eclipse: open the folder, mark `src` as the source folder, add the JUnit JAR
-from `lib` to the build path, and run `sa302.Main`.
+IntelliJ / Eclipse: open the folder, mark `src` as the source folder, add the JARs
+from `lib` (JUnit, Gson) to the build path, and run `sa302.Main`.
 
 ## What works
 - Main menu: **New Game**, **Build Mode** (placeholder), **Exit**
@@ -43,6 +46,7 @@ java -cp out:src sa302.domain.model.AlienAiCheck
 java -cp out:src sa302.ui.screens.AlienIndicatorCheck
 java -cp out:src sa302.foundation.timing.ClockCheck
 java -cp out:src sa302.TakeCheck
+java -cp "out:lib/*" sa302.services.files.SaveStorageCheck
 java -jar lib/junit-platform-console-standalone-*.jar execute --class-path out --scan-class-path
 ```
 
@@ -128,6 +132,7 @@ A successful run ends with `ALL CHECKS PASSED`.
 | Domain | `sa302.domain.model` | PlaySession, Level, Tile, Character, Hero, Enemy, EnemyFactory, AlienBehavior, Inventory, InventorySlot, Item, Container, Action, TakeAction, Effect, ActionName, Direction, ItemKind, Result |
 | Domain | `sa302.domain.generation` | LevelGenerator |
 | Foundation | `sa302.foundation.timing` | GameClock, TickListener |
+| Services | `sa302.services.files` | JsonCodec, GsonJsonCodec (Adapter for Gson), SaveGameRepository, SaveInfo, JsonException, StorageException |
 
 ## Design alternatives in the code (Design 1, Section 5)
 - 5.1 Actions: `Action` and `Effect` interfaces in `sa302.domain.model`. The TAKE interaction uses `TakeAction`.
