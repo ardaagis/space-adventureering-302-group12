@@ -26,7 +26,12 @@ public class GameController implements TickListener {
     // The clock ticks more often than the visible seconds change. Also compare the board
     // so a spawn or movement within the same second is visible immediately.
     private void publishState() {
-        if (listener == null || session == null) return;
+        if (session == null) return;
+        // Winning or losing ends the run: stop play time so the final state stays on screen.
+        if (session.isOver() && clock != null) {
+            clock.stop();
+        }
+        if (listener == null) return;
         GameViewState state = GameViewState.from(session);
         if (!state.equals(lastPublished)) {
             lastPublished = state;
@@ -66,7 +71,7 @@ public class GameController implements TickListener {
 
     /** Pauses the game and stops the clock so that play time does not advance. */
     public void pause() {
-        if (session == null) {
+        if (session == null || session.isOver()) {
             return;
         }
         session.pause();
@@ -76,7 +81,7 @@ public class GameController implements TickListener {
 
     /** Resumes a paused game; the clock continues from the play time it had reached. */
     public void resume() {
-        if (session == null) {
+        if (session == null || session.isOver()) {
             return;
         }
         session.resume();

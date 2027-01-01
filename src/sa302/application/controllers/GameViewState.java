@@ -10,7 +10,7 @@ import java.util.Map;
 /** Immutable data for one frame. No mutable game objects escape into the renderer. */
 public record GameViewState(int rows, int columns, List<Cell> cells, List<GroundItem> groundItems,
                             HeroStats hero, int capacity, Map<Integer, ItemView> slots,
-                            int elapsedSeconds, boolean paused) {
+                            int elapsedSeconds, boolean paused, GameOutcome outcome) {
     public GameViewState {
         cells = List.copyOf(cells);
         groundItems = List.copyOf(groundItems);
@@ -75,6 +75,7 @@ public record GameViewState(int rows, int columns, List<Cell> cells, List<Ground
                 hero.getWeapon() == null ? "-" : hero.getWeapon().getName(),
                 hero.getArmor() == null ? "-" : hero.getArmor().getName());
         return new GameViewState(level.getRows(), level.getColumns(), cells, ground, stats,
-                inventory.getCapacity(), slots, session.getElapsedTime() / 1000, session.isPaused());
+                inventory.getCapacity(), slots, session.getElapsedTime() / 1000, session.isPaused(),
+                session.getOutcome());
     }
 }
